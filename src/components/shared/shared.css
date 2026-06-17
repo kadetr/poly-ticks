@@ -90,12 +90,7 @@
   display: block;
   text-align: center;
   line-height: 14px;
-  mix-blend-mode: difference;
   color: #fff;
-}
-.stat-bar--stamina .stat-bar__label {
-  mix-blend-mode: normal;
-  color: #1a1a1a;
 }
 
 .countdown-pill {
