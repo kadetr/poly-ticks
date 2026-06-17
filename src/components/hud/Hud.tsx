@@ -12,34 +12,50 @@
 // LogFeed (step 6) slots in here as a child once built.
 // =============================================================================
 
-import type { GamePhase } from '../../types';
 import './hud.css';
+
+// Calendar: 13 months × 42 days = 546 days/year. Start date: 24-04-613.
+const DAYS_PER_MONTH = 42;
+const MONTHS_PER_YEAR = 13;
+const DAYS_PER_YEAR = DAYS_PER_MONTH * MONTHS_PER_YEAR; // 546
+const START_ABSOLUTE =
+  (613 - 1) * DAYS_PER_YEAR + (4 - 1) * DAYS_PER_MONTH + (24 - 1); // tick 0
+
+function tickToDate(tick: number): string {
+  const abs = START_ABSOLUTE + tick;
+  const year = Math.floor(abs / DAYS_PER_YEAR) + 1;
+  const dayInYear = abs % DAYS_PER_YEAR;
+  const month = Math.floor(dayInYear / DAYS_PER_MONTH) + 1;
+  const day = (dayInYear % DAYS_PER_MONTH) + 1;
+  return `${String(day).padStart(2, '0')}-${String(month).padStart(2, '0')}-${year}`;
+}
 
 export interface HudProps {
   tick: number;
-  phase: GamePhase;
   gameOver: boolean;
   score: number;
   missedEventCount: number;
   maxMissedEvents: number;
+  wonEventCount: number;
+  lostEventCount: number;
   onEndTurn: () => void;
 }
 
-export function Hud({ tick, phase, gameOver, score, missedEventCount, maxMissedEvents, onEndTurn }: HudProps) {
+export function Hud({ tick, gameOver, score, missedEventCount, maxMissedEvents, wonEventCount, lostEventCount, onEndTurn }: HudProps) {
   return (
     <header className="hud">
       <span className="hud__title">Igimaga</span>
       <span className="hud__stat" data-testid="hud-tick">
-        tick {tick}
-      </span>
-      <span className="hud__stat" data-testid="hud-phase">
-        {phase}
-      </span>
-      <span className="hud__stat" data-testid="hud-score">
-        score {score}
+        {tickToDate(tick)}
       </span>
       <span className="hud__stat" data-testid="hud-missed">
         missed {missedEventCount}/{maxMissedEvents}
+      </span>
+      <span className="hud__stat" data-testid="hud-wl">
+        {wonEventCount}/{lostEventCount}
+      </span>
+      <span className="hud__stat" data-testid="hud-score">
+        score {score}
       </span>
       <button className="hud__end-turn" onClick={onEndTurn} disabled={gameOver}>
         {gameOver ? 'Game Over' : 'End Turn'}

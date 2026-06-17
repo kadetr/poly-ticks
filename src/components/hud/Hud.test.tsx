@@ -9,20 +9,22 @@ import { Hud } from './Hud';
 
 const baseProps = {
   tick: 5,
-  phase: 'playing',
   gameOver: false,
   score: 0,
   missedEventCount: 1,
   maxMissedEvents: 10,
+  wonEventCount: 3,
+  lostEventCount: 2,
 };
 
 describe('Hud', () => {
-  it('renders tick/phase/score/missed stats', () => {
+  it('renders date/score/missed/wl stats', () => {
     render(<Hud {...baseProps} onEndTurn={vi.fn()} />);
-    expect(screen.getByTestId('hud-tick')).toHaveTextContent('tick 5');
-    expect(screen.getByTestId('hud-phase')).toHaveTextContent('playing');
+    // tick 5 from start 24-04-613 → 29-04-613
+    expect(screen.getByTestId('hud-tick')).toHaveTextContent('29-04-613');
     expect(screen.getByTestId('hud-score')).toHaveTextContent('score 0');
     expect(screen.getByTestId('hud-missed')).toHaveTextContent('missed 1/10');
+    expect(screen.getByTestId('hud-wl')).toHaveTextContent('3/2');
   });
 
   it('End Turn calls onEndTurn when enabled', () => {

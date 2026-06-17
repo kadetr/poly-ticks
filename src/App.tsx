@@ -40,7 +40,7 @@ export default function App() {
   const game = useAppSelector((s) => s.game);
   const ui = useAppSelector((s) => s.ui);
 
-  const { map, heroes: heroesState, tick, phase, gameOver, score, missedEventCount } = game;
+  const { map, heroes: heroesState, tick, gameOver, score, missedEventCount, wonEventCount, lostEventCount } = game;
   const heroes = heroesState.ids.map((id) => heroesState.entities[id]);
 
   const geom: MapGeometry = {
@@ -184,11 +184,12 @@ export default function App() {
     <div className="app">
       <Hud
         tick={tick}
-        phase={phase}
         gameOver={gameOver}
         score={score}
         missedEventCount={missedEventCount}
         maxMissedEvents={CONFIG.maxMissedEvents}
+        wonEventCount={wonEventCount}
+        lostEventCount={lostEventCount}
         onEndTurn={() => dispatch(endTurn())}
       />
 

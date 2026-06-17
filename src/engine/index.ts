@@ -112,6 +112,8 @@ export const initGame = (
     gameOver: false,
     score: 0,
     missedEventCount: 0,
+    wonEventCount: 0,
+    lostEventCount: 0,
     totalHeroLevels: heroes.reduce((s, h) => s + h.level, 0),
     totalEventsResolved: 0,
     heroes: {

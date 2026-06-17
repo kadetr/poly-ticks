@@ -401,6 +401,8 @@ export interface GameState {
   gameOver: boolean; // missedEventCount reached config.maxMissedEvents
   score: number;
   missedEventCount: number;
+  wonEventCount: number;
+  lostEventCount: number;
 
   // Engine-maintained aggregates (recomputed on level-up / resolution writes)
   totalHeroLevels: number;

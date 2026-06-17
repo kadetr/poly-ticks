@@ -184,6 +184,8 @@ export function resolveEvent(
   return {
     ...state,
     score: state.score + (won ? event.rewardXp : 0),
+    wonEventCount: state.wonEventCount + (won ? 1 : 0),
+    lostEventCount: state.lostEventCount + (won ? 0 : 1),
     heroes: { ...state.heroes, entities: heroEntities },
     events: {
       ...state.events,
