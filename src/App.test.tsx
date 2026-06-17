@@ -23,12 +23,12 @@ describe('App — full turn loop', () => {
     const hero1Name = store.getState().game.heroes.entities[hero1Id].name;
     const initialTileId = store.getState().game.heroes.entities[hero1Id].tileId;
 
-    // Event is listed in the panel but not yet expanded — no detail card.
-    expect(screen.queryByTestId('event-card')).not.toBeInTheDocument();
+    // First event is always auto-expanded on render.
+    expect(screen.queryByTestId('event-card')).toBeInTheDocument();
 
-    // Select the spawned event's slot (slotId 6 at boot, seeded).
+    // Clicking the slot explicitly selects it (no visual change — already open).
     fireEvent.click(screen.getByTestId('slot-6'));
-    const eventCard = screen.getByTestId('event-card'); // expanded accordion detail
+    const eventCard = screen.getByTestId('event-card'); // still expanded
     expect(screen.getByTestId('slot-6')).toHaveAttribute('data-event-status', 'active');
 
     // Assign hero-1 from the EventCard's assignable list.
