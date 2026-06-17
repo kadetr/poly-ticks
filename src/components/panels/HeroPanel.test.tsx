@@ -46,6 +46,7 @@ describe('HeroPanel — canAssign/canSendHome derivation', () => {
         onSelectHero={vi.fn()}
         onAssign={vi.fn()}
         onSendHome={vi.fn()}
+        onCancelSendHome={vi.fn()}
         onSpendLevelPoint={vi.fn()}
       />,
     );
@@ -66,6 +67,7 @@ describe('HeroPanel — canAssign/canSendHome derivation', () => {
         onSelectHero={vi.fn()}
         onAssign={vi.fn()}
         onSendHome={vi.fn()}
+        onCancelSendHome={vi.fn()}
         onSpendLevelPoint={vi.fn()}
       />,
     );
@@ -86,6 +88,7 @@ describe('HeroPanel — canAssign/canSendHome derivation', () => {
         onSelectHero={vi.fn()}
         onAssign={vi.fn()}
         onSendHome={vi.fn()}
+        onCancelSendHome={vi.fn()}
         onSpendLevelPoint={vi.fn()}
       />,
     );

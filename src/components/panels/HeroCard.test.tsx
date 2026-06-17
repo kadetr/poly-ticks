@@ -25,6 +25,7 @@ const baseProps = {
   onSelect: vi.fn(),
   onAssign: vi.fn(),
   onSendHome: vi.fn(),
+  onCancelSendHome: vi.fn(),
   onSpendLevelPoint: vi.fn(),
 };
 
