@@ -385,24 +385,23 @@
   opacity: 0.85;
 }
 .hero-card__available-points {
-  align-self: flex-end;
+  margin-left: auto;
   font-size: var(--font-size-label);
   opacity: 0.85;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .hero-card__available-points strong {
   color: var(--color-selected);
 }
 .hero-card__props {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 10px;
-}
-/* prevent grid-cell blowout — grid children default to min-width: auto */
-.hero-card__props .prop-spend-row {
-  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .hero-card__actions {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 .hero-card__actions button {
