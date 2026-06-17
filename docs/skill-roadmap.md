@@ -16,30 +16,44 @@ Only types, config, and pools. No engine logic or UI.
 
 ---
 
-## Phase 9b — Engine Logic (next idea)
+## Phase 9b — Basic Skills: Engine + UI
 
-| Order | Skill | Why this order |
-|-------|-------|----------------|
-| 1 | `refill` | Simplest conditional trigger |
-| 2 | `cleanUp` | Same pattern, adds `lossStatusShield` flag |
-| 3 | `nearMiss` | Single scalar mutation, immediate |
-| 4 | `radarSight` | Boolean flag flip only |
-| 5 | `timeWarp` | Loop over active events, bump `deadlineTick` |
-| 6 | `speedUp` / `staminaUp` | Permanent scalar on hero |
-| 7 | `propsUp` / `propXUp` | Same pattern, prop variants |
-| 8 | `goodAsNew` | Team scope, multi-hero, straightforward |
-| 9 | `horsePower` | Team scope, three draws |
-| 10 | `winner` | Transient state + resolution override + stamina multiplier |
-| 11 | `clone` | Last — most invasive assignment logic change |
+Scope: `refill` and `cleanUp` only. Validates the full skill pipeline (acquisition → state → effect → UI notification) before any choice mechanics are introduced.
+
+### Engine
+
+| Step | What |
+|------|------|
+| 1 | In `awardXpAndLevelUp` (resolution.ts): on level-up to `skills.refillLevel` (5), auto-append `{ kind: 'refill', acquiredTick }` to `hero.skills`; set `pendingRefill: true` |
+| 2 | In `awardXpAndLevelUp`: on level-up to `skills.cleanUpLevel` (10), auto-append `{ kind: 'cleanUp', acquiredTick }` to `hero.skills`; set `lossStatusShield: true` |
+| 3 | In `chargeArrivalStamina` or home-arrival logic: if hero arrives at base and `pendingRefill: true`, refill `stamina` to `maxStamina`, clear flag |
+| 4 | In `lossStatusGate` (resolution.ts): if `hero.lossStatusShield: true`, block the lossStatus application, clear the shield |
+
+### UI
+
+| Step | What |
+|------|------|
+| 5 | `hero_level_up` domain event already fires — add `skillUnlocked?: AcquiredSkill` field to it |
+| 6 | In `listeners.ts`: on `hero_level_up` with `skillUnlocked`, push a notification entry to a new `notificationsSlice` |
+| 7 | Notification modal: dismiss-only (no choice), shows "Hero [Name] reached Level [N] — [Skill Name] unlocked." |
 
 ---
 
-## Phase 9c — UI (later idea)
+## Phase 9c — Remaining Skills (one task per skill)
 
-- Basic modal: notify player on level-up (L5, L10), player clicks OK
-- Hero/team choice modal: show 3 random skills, player picks 1 (L8, L12)
-- Winner mode indicator on hero card / token
-- radarSight radar overlay on event slots
+Each task covers engine logic + UI for that skill. Skills requiring a player choice (L8 hero skill, L12 team skill) share a choice modal introduced in Task 1 (nearMiss is the first task but the modal is built once and reused).
+
+| Task | Skill(s) | Engine | UI |
+|------|----------|--------|----|
+| 1 | `nearMiss` | On acquisition: decrement `state.missedEventCount` by `delta` (clamped to 0) | Choice modal (hero skill at L8): show 3 random picks from heroSkillPool, player picks 1 |
+| 2 | `radarSight` | On acquisition: set `state.radarSightActive = true` | Radar chart on event slot shows full requirement axes when `radarSightActive` |
+| 3 | `timeWarp` | On acquisition: add `delta` to `deadlineTick` on all active events | No extra UI beyond choice modal |
+| 4 | `speedUp` + `staminaUp` | On acquisition: add `delta` to `hero.speed` / `hero.maxStamina` (permanent) | No extra UI beyond choice modal |
+| 5 | `propsUp` + `propXUp` | On acquisition: add `delta` to all props / the specific `propKey` (permanent) | No extra UI beyond choice modal |
+| 6 | `goodAsNew` | On acquisition: refill all heroes' stamina to max, clear all lossStatuses, apply `propPenalty` to all props | Team skill choice modal at L12 (reuses modal, draws from `availableTeamSkillPool`, removes chosen kind from pool) |
+| 7 | `horsePower` | On acquisition: add `staminaDelta` to all heroes' `maxStamina`, `speedDelta` to `speed`, apply `propPenalty` to all props | Reuses team choice modal |
+| 8 | `winner` | On acquisition: set `hero.winnerMode = { eventsRemaining: eventsGranted }`; in resolution: if `winnerMode` active, force win outcome, apply 1.5× stamina cost, decrement counter (clear when 0) | Winner mode indicator on hero card / token |
+| 9 | `clone` | On acquisition: set `hero.cloneActive = true`; in assignment: if `cloneActive`, hero counts as filling both slots of a 2-hero event | Clone indicator on hero card |
 
 ---
 
