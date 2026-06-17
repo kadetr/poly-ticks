@@ -15,6 +15,7 @@
 // =============================================================================
 
 import type {
+  AcquiredSkill,
   EventId,
   EventResult,
   GameConfig,
@@ -48,16 +49,16 @@ export function lossStatusGate(
 }
 
 /**
- * Awards xp and applies the level-up loop (ported from the old
- * applyXpAndLevelUp): while xp >= xpToNextLevel && level < maxLevel,
- * level++, xpToNextLevel = level*xpPerLevel, unspentLevelPoints +=
- * levelPointsPerLevel. Skill-unlock-at-5/10/15 is dormant — no
- * pendingSkillChoice type yet (skills deferred), so no branch for it.
+ * Awards xp and applies the level-up loop. On level-up to config.skills
+ * thresholds (5 → refill, 10 → cleanUp), auto-appends the skill to
+ * hero.skills and sets the corresponding armed flag. The delta is stored on
+ * the skill entry (acquiredTick) for replay auditability.
  */
 export function awardXpAndLevelUp(
   config: GameConfig,
   hero: Hero,
   xpGained: number,
+  tick: number,
 ): Hero {
   const { xpPerLevel, levelPointsPerLevel, maxLevel, increaseStamina } =
     config.progression;
@@ -67,6 +68,9 @@ export function awardXpAndLevelUp(
   let unspentLevelPoints = hero.unspentLevelPoints;
   let maxStamina = hero.maxStamina;
   let stamina = hero.stamina;
+  let skills: AcquiredSkill[] = hero.skills;
+  let pendingRefill = hero.pendingRefill;
+  let lossStatusShield = hero.lossStatusShield;
 
   while (xp >= xpToNextLevel && level < maxLevel) {
     xp -= xpToNextLevel;
@@ -75,6 +79,15 @@ export function awardXpAndLevelUp(
     unspentLevelPoints += levelPointsPerLevel;
     maxStamina += 1;
     stamina += increaseStamina;
+
+    if (level === config.skills.refillLevel && !skills.some((s) => s.kind === 'refill')) {
+      skills = [...skills, { kind: 'refill', acquiredTick: tick }];
+      pendingRefill = true;
+    }
+    if (level === config.skills.cleanUpLevel && !skills.some((s) => s.kind === 'cleanUp')) {
+      skills = [...skills, { kind: 'cleanUp', acquiredTick: tick }];
+      lossStatusShield = true;
+    }
   }
 
   return {
@@ -85,6 +98,9 @@ export function awardXpAndLevelUp(
     unspentLevelPoints,
     maxStamina,
     stamina,
+    skills,
+    pendingRefill,
+    lossStatusShield,
   };
 }
 
@@ -154,14 +170,19 @@ export function resolveEvent(
   for (const hero of heroesBefore) {
     let h = hero;
     if (won && xpAwarded > 0) {
-      h = awardXpAndLevelUp(config, h, xpAwarded);
+      h = awardXpAndLevelUp(config, h, xpAwarded, completedTick);
     }
     if (lossKey !== null) {
-      h = { ...h, lossStatus: { key: lossKey, ticksRemaining: lossTicks } };
-      lossStatusApplied[h.id] = lossKey;
-      // Forced returning — chaining rule (loss WITH lossStatus).
-      const path = findPath(state.map, h.tileId, base);
-      h = { ...h, status: 'returning', path, assignedEventId: null };
+      if (h.lossStatusShield) {
+        // Shield consumed: status blocked, hero stays idle at slot (chainable).
+        h = { ...h, lossStatusShield: false, status: 'idle', path: [], assignedEventId: null };
+      } else {
+        h = { ...h, lossStatus: { key: lossKey, ticksRemaining: lossTicks } };
+        lossStatusApplied[h.id] = lossKey;
+        // Forced returning — chaining rule (loss WITH lossStatus).
+        const path = findPath(state.map, h.tileId, base);
+        h = { ...h, status: 'returning', path, assignedEventId: null };
+      }
     } else {
       // Won, or lost without activation — idle AT THE SLOT, chainable.
       h = { ...h, status: 'idle', path: [], assignedEventId: null };

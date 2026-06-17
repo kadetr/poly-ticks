@@ -97,7 +97,7 @@ describe('lossStatusGate', () => {
 describe('awardXpAndLevelUp', () => {
   it('awards xp without crossing a level', () => {
     const hero = baseState.heroes.entities[HERO_A]; // xp:0, xpToNextLevel:10, level:1
-    const h = awardXpAndLevelUp(CONFIG, hero, 5);
+    const h = awardXpAndLevelUp(CONFIG, hero, 5, 1);
     expect(h.xp).toBe(5);
     expect(h.level).toBe(1);
     expect(h.unspentLevelPoints).toBe(0);
@@ -105,7 +105,7 @@ describe('awardXpAndLevelUp', () => {
 
   it('levels up once on exact threshold', () => {
     const hero = baseState.heroes.entities[HERO_A];
-    const h = awardXpAndLevelUp(CONFIG, hero, CONFIG.progression.xpPerLevel);
+    const h = awardXpAndLevelUp(CONFIG, hero, CONFIG.progression.xpPerLevel, 1);
     expect(h.level).toBe(2);
     expect(h.xp).toBe(0);
     expect(h.xpToNextLevel).toBe(2 * CONFIG.progression.xpPerLevel);
@@ -115,7 +115,7 @@ describe('awardXpAndLevelUp', () => {
   it('handles a multi-level jump from a large award', () => {
     const hero = baseState.heroes.entities[HERO_A]; // level1, xpToNextLevel = xpPerLevel
     // xpPerLevel (lvl1->2) + 2*xpPerLevel (lvl2->3) = 3*xpPerLevel consumed; +5 leftover
-    const h = awardXpAndLevelUp(CONFIG, hero, 3 * CONFIG.progression.xpPerLevel + 5);
+    const h = awardXpAndLevelUp(CONFIG, hero, 3 * CONFIG.progression.xpPerLevel + 5, 1);
     expect(h.level).toBe(3);
     expect(h.xp).toBe(5);
     expect(h.xpToNextLevel).toBe(3 * CONFIG.progression.xpPerLevel);
@@ -128,9 +128,57 @@ describe('awardXpAndLevelUp', () => {
       level: 16,
       xpToNextLevel: 160,
     };
-    const h = awardXpAndLevelUp(CONFIG, hero, 1000);
+    const h = awardXpAndLevelUp(CONFIG, hero, 1000, 1);
     expect(h.level).toBe(16);
     expect(h.xp).toBe(1000); // loop never runs (level < maxLevel is false)
+  });
+
+  it('auto-grants refill skill and sets pendingRefill on reaching refillLevel', () => {
+    // Start just below refillLevel so one level-up crosses the threshold.
+    const refillLevel = CONFIG.skills.refillLevel; // 5
+    const hero: Hero = {
+      ...baseState.heroes.entities[HERO_A],
+      level: refillLevel - 1,
+      xp: 0,
+      xpToNextLevel: (refillLevel - 1) * CONFIG.progression.xpPerLevel,
+    };
+    const xpNeeded = hero.xpToNextLevel;
+    const h = awardXpAndLevelUp(CONFIG, hero, xpNeeded, 42);
+    expect(h.level).toBe(refillLevel);
+    expect(h.skills).toHaveLength(1);
+    expect(h.skills[0]).toEqual({ kind: 'refill', acquiredTick: 42 });
+    expect(h.pendingRefill).toBe(true);
+    expect(h.lossStatusShield).toBe(false); // cleanUp not yet reached
+  });
+
+  it('auto-grants cleanUp skill and sets lossStatusShield on reaching cleanUpLevel', () => {
+    const cleanUpLevel = CONFIG.skills.cleanUpLevel; // 10
+    const hero: Hero = {
+      ...baseState.heroes.entities[HERO_A],
+      level: cleanUpLevel - 1,
+      xp: 0,
+      xpToNextLevel: (cleanUpLevel - 1) * CONFIG.progression.xpPerLevel,
+      // already has refill from level 5
+      skills: [{ kind: 'refill', acquiredTick: 5 }],
+    };
+    const h = awardXpAndLevelUp(CONFIG, hero, hero.xpToNextLevel, 99);
+    expect(h.level).toBe(cleanUpLevel);
+    const cleanUp = h.skills.find((s) => s.kind === 'cleanUp');
+    expect(cleanUp).toEqual({ kind: 'cleanUp', acquiredTick: 99 });
+    expect(h.lossStatusShield).toBe(true);
+  });
+
+  it('does not grant refill twice if hero already has it (guard)', () => {
+    const refillLevel = CONFIG.skills.refillLevel;
+    const hero: Hero = {
+      ...baseState.heroes.entities[HERO_A],
+      level: refillLevel,
+      xp: 0,
+      xpToNextLevel: refillLevel * CONFIG.progression.xpPerLevel,
+      skills: [{ kind: 'refill', acquiredTick: 1 }],
+    };
+    const h = awardXpAndLevelUp(CONFIG, hero, hero.xpToNextLevel, 99);
+    expect(h.skills.filter((s) => s.kind === 'refill')).toHaveLength(1);
   });
 });
 
@@ -300,6 +348,39 @@ describe('resolveEvent - 2-hero event, stamina multiplier MIN', () => {
       expect(hero.assignedEventId).toBeNull();
       expect(hero.level).toBe(2); // both started level 1, xpToNextLevel 10; +10 xp → level 2 (xp resets to 0)
     }
+  });
+});
+
+describe('resolveEvent - lossStatusShield blocks lossStatus', () => {
+  it('shield consumed: no lossStatus applied, hero stays idle at slot (chainable)', () => {
+    const event = makeEvent({
+      id: 1,
+      staminaCost: 4,
+      rewardXp: 10,
+      assignedHeroIds: [HERO_A],
+    });
+    let state = withEvents(baseState, event);
+    state = withHero(state, HERO_A, {
+      ...WORKING_AT_SLOT0,
+      stamina: 10,
+      assignedEventId: 1,
+      lossStatusShield: true,
+    });
+    // gate[1].chance = 0.3; seed=6 roll2 ≈ 0.1125 < 0.3 → would normally activate
+    const gateThreshold = CONFIG.lossStatusGateTiers[1].minEventsResolved;
+    state = { ...state, totalEventsResolved: gateThreshold };
+
+    const rng = makeRng(6);
+    const next = resolveEvent(ctx, state, rng, 1, 5);
+    const hero = next.heroes.entities[HERO_A];
+    const ev = next.events.entities[1];
+
+    expect(ev.status).toBe('resolved_lost');
+    expect(Object.keys(ev.result?.lossStatusApplied ?? {})).toHaveLength(0); // blocked
+    expect(hero.lossStatusShield).toBe(false); // consumed
+    expect(hero.lossStatus).toEqual({ key: 'none', ticksRemaining: 0 }); // no penalty
+    expect(hero.status).toBe('idle'); // stays at slot — chainable, not forced home
+    expect(hero.tileId).toBe(SLOT0_TILE);
   });
 });
 

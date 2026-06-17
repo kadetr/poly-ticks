@@ -19,7 +19,8 @@ import { DomMapRenderer, TILE_SIZE, type MapGeometry, type SlotDisplay } from '.
 import { Hud } from './components/hud';
 import { EventPanel, HeroPanel } from './components/panels';
 import type { VisibleEventEntry, EventColorVariant } from './components/panels';
-import { selectHero, selectSlot, hoverTile } from './store/uiSlice';
+import { SkillUnlockModal } from './components/shared/SkillUnlockModal';
+import { selectHero, selectSlot, hoverTile, dismissSkillNotification } from './store/uiSlice';
 import {
   getAssignableHeroes,
   getEventOccupancy,
@@ -180,6 +181,11 @@ export default function App() {
     dispatch(applyGameAction({ type: 'SPEND_LEVEL_POINT', heroId, propKey }));
   };
 
+  const skillNotification = ui.pendingSkillNotifications[0];
+  const skillNotificationHero = skillNotification
+    ? heroesState.entities[skillNotification.heroId]
+    : null;
+
   return (
     <div className="app">
       <Hud
@@ -246,6 +252,14 @@ export default function App() {
         </aside>
 
       </main>
+
+      {skillNotification && skillNotificationHero && (
+        <SkillUnlockModal
+          heroName={skillNotificationHero.name}
+          skill={skillNotification.skill}
+          onDismiss={() => dispatch(dismissSkillNotification())}
+        />
+      )}
     </div>
   );
 }

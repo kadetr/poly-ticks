@@ -74,6 +74,11 @@ export function deriveTickDomainEvents(snap: TickSnapshots, tick: number): Domai
     for (let level = before.level + 1; level <= after.level; level++) {
       events.push({ type: 'hero_leveled_up', heroId: id, level, tick });
     }
+    if (before.skills.length < after.skills.length) {
+      for (let i = before.skills.length; i < after.skills.length; i++) {
+        events.push({ type: 'hero_skill_unlocked', heroId: id, skill: after.skills[i], tick });
+      }
+    }
     if (before.lossStatus.key === 'none' && after.lossStatus.key !== 'none') {
       events.push({ type: 'loss_status_applied', heroId: id, key: after.lossStatus.key, tick });
     }

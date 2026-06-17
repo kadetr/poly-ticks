@@ -535,6 +535,7 @@ export type DomainEvent = { tick: number } & (
   | { type: 'hero_recovered'; heroId: HeroId }
   | { type: 'hero_rested'; heroId: HeroId }
   | { type: 'hero_leveled_up'; heroId: HeroId; level: number }
+  | { type: 'hero_skill_unlocked'; heroId: HeroId; skill: AcquiredSkill }
   | { type: 'loss_status_applied'; heroId: HeroId; key: LossStatusKey }
   | { type: 'loss_status_cleared'; heroId: HeroId; key: LossStatusKey }
   | { type: 'phase_changed'; phase: GamePhase }
@@ -583,6 +584,7 @@ export interface UiState {
     | { kind: 'event_result'; eventId: EventId }
     | { kind: 'game_over' }
     | null;
+  pendingSkillNotifications: Array<{ heroId: HeroId; skill: AcquiredSkill }>;
 }
 
 export interface SettingsState {
