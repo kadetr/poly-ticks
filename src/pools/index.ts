@@ -3,7 +3,7 @@
 // Minimal placeholder content so the game is bootable.
 // =============================================================================
 
-import type { ContentPools } from '../types';
+import type { ContentPools, SkillEntry } from '../types';
 
 export const POOLS: ContentPools = {
   eventTitles: [
@@ -88,4 +88,24 @@ export const POOLS: ContentPools = {
     { text: 'finish the extraction under watch', propKey: 'courage' },
   ],
   heroNames: ['Cuf', 'Din', 'Ruhn', 'Tog'],
+
+  heroSkillPool: [
+    { kind: 'speedUp',   name: 'Speed Up',        description: 'Permanently increases movement speed.' },
+    { kind: 'staminaUp', name: 'Stamina Up',       description: 'Permanently increases maximum stamina.' },
+    { kind: 'propsUp',   name: 'All Props Up',     description: 'Permanently increases all props by a fixed amount.' },
+    { kind: 'propXUp', propKey: 'influence',     name: 'Influence Up',     description: 'Permanently increases Influence.' },
+    { kind: 'propXUp', propKey: 'courage',       name: 'Courage Up',       description: 'Permanently increases Courage.' },
+    { kind: 'propXUp', propKey: 'intelligence',  name: 'Intelligence Up',  description: 'Permanently increases Intelligence.' },
+    { kind: 'propXUp', propKey: 'perception',    name: 'Perception Up',    description: 'Permanently increases Perception.' },
+    { kind: 'winner',    name: 'Winner',           description: 'Guarantees wins for the next N events (1.5× stamina cost).' },
+  ] satisfies SkillEntry[],
+
+  teamSkillPool: [
+    { kind: 'goodAsNew',  name: 'Good As New',   description: 'Refills all stamina and clears all loss statuses. Reduces all props slightly.' },
+    { kind: 'horsePower', name: 'Horse Power',   description: 'Permanently boosts stamina and speed for all heroes. Reduces all props slightly.' },
+    { kind: 'radarSight', name: 'Radar Sight',   description: 'Reveals event requirements on the radar chart at all times.' },
+    { kind: 'nearMiss',   name: 'Near Miss',     description: 'Permanently reduces the missed-events count.' },
+    { kind: 'timeWarp',   name: 'Time Warp',     description: 'Extends the deadline of all active events.' },
+    { kind: 'clone',      name: 'Clone',         description: 'Allows one hero to fill both slots in a 2-hero event alone.' },
+  ] satisfies SkillEntry[],
 };

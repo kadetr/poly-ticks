@@ -9,6 +9,7 @@ import type { GameConfig } from '../types';
 export const CONFIG: GameConfig = {
   heroCount: 4,
   maxMissedEvents: 10,
+  maxSkillCount: 4, // 2 basics + 1 hero + 1 team
 
   // ORDERED — defines radar chart axes
   props: [
@@ -279,5 +280,28 @@ export const CONFIG: GameConfig = {
   rest: {
     baseTurns: 1,
     minTurns: 1,
+  },
+
+  skills: {
+    // Level thresholds
+    refillLevel: 5,
+    cleanUpLevel: 10,
+    heroSkillLevel: 8,
+    teamSkillLevel: 12,
+
+    // Hero skill bounds
+    minSpeedUp: 1,   maxSpeedUp: 2,
+    minStaminaUp: 2, maxStaminaUp: 5,
+    minPropsUp: 2,   maxPropsUp: 5,
+    minPropXUp: 4,   maxPropXUp: 10,
+    minWinner: 2,    maxWinner: 4,
+
+    // Team skill bounds
+    minGoodAsNewPenalty: 1,   maxGoodAsNewPenalty: 3,
+    minHorsePowerStamina: 2,  maxHorsePowerStamina: 5,
+    minHorsePowerSpeed: 1,    maxHorsePowerSpeed: 2,
+    minHorsePowerPenalty: 1,  maxHorsePowerPenalty: 3,
+    minNearMiss: 1,           maxNearMiss: 2,
+    minTimeWarp: 2,           maxTimeWarp: 5,
   },
 };

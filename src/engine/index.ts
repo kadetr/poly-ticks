@@ -91,7 +91,11 @@ function buildHeroes(ctx: GameContext, baseTiles: TileId[]): Hero[] {
       returningHome: false,
       restTicksRemaining: 0,
       exhaustedTicksRemaining: 0,
-      skills: [], // stub — next phase
+      skills: [],
+      pendingRefill: false,
+      lossStatusShield: false,
+      winnerMode: null,
+      cloneActive: false,
     });
   }
   return heroes;
@@ -126,6 +130,8 @@ export const initGame = (
     nextEventSpawnTick: config.events.initialSpawnInterval,
     spawnInterval: config.events.initialSpawnInterval,
     maxActiveEvents: config.events.initialMaxActiveEvents,
+    availableTeamSkillPool: ['goodAsNew', 'horsePower', 'radarSight', 'nearMiss', 'timeWarp', 'clone'],
+    radarSightActive: false,
     rngState: options.seed | 0,
   };
 

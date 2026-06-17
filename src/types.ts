@@ -174,6 +174,29 @@ export interface RestConfig {
   minTurns: number;
 }
 
+export interface SkillsConfig {
+  // Level thresholds — defined in config so they can be tuned without code changes
+  refillLevel: number;       // basic: refill auto-granted at this level
+  cleanUpLevel: number;      // basic: cleanUp auto-granted at this level
+  heroSkillLevel: number;    // hero: skill choice offered at this level
+  teamSkillLevel: number;    // team: skill choice offered at this level
+
+  // Hero skill bounds — draw range at acquisition; delta stored on AcquiredSkill
+  minSpeedUp: number;   maxSpeedUp: number;
+  minStaminaUp: number; maxStaminaUp: number;
+  minPropsUp: number;   maxPropsUp: number;
+  minPropXUp: number;   maxPropXUp: number;
+  minWinner: number;    maxWinner: number;   // eventsGranted range
+
+  // Team skill bounds
+  minGoodAsNewPenalty: number;  maxGoodAsNewPenalty: number;
+  minHorsePowerStamina: number; maxHorsePowerStamina: number;
+  minHorsePowerSpeed: number;   maxHorsePowerSpeed: number;
+  minHorsePowerPenalty: number; maxHorsePowerPenalty: number;
+  minNearMiss: number;          maxNearMiss: number;
+  minTimeWarp: number;          maxTimeWarp: number;
+}
+
 // Gate on whether a LOSS applies a lossStatus at all (separate from WHICH
 // status — that's deficitLossStatus, step 2). Ascending by minEventsResolved;
 // pick the highest tier whose minEventsResolved <= state.totalEventsResolved.
@@ -196,6 +219,7 @@ export interface ProgressionConfig {
 export interface GameConfig {
   heroCount: number;
   maxMissedEvents: number; // e.g. 10 → game over
+  maxSkillCount: number;   // safety cap: implicitly 4 (2 basics + 1 hero + 1 team)
 
   props: PropDefinition[]; // ORDERED — defines radar chart axes
   lossStatuses: LossStatusDefinition[];
@@ -212,6 +236,7 @@ export interface GameConfig {
   movement: MovementConfig;
   events: EventConfig;
   rest: RestConfig;
+  skills: SkillsConfig;
 }
 
 // -----------------------------------------------------------------------------
@@ -228,6 +253,8 @@ export interface ContentPools {
   eventTitles: string[];
   taskTemplates: TaskTemplate[];
   heroNames: string[];
+  heroSkillPool: SkillEntry[];   // 8 entries: speedUp, staminaUp, propsUp, propXUp×4, winner
+  teamSkillPool: SkillEntry[];   // 6 entries: goodAsNew, horsePower, radarSight, nearMiss, timeWarp, clone
 }
 
 // -----------------------------------------------------------------------------
@@ -285,11 +312,45 @@ export interface HeroLossStatus {
   ticksRemaining: number; // ticks only at base; 0 when key is 'none'
 }
 
-// STUB — skills are next phase. Type exists so Hero compiles; no logic types.
-export interface HeroSkill {
-  key: string;
-  level: number;
+// -----------------------------------------------------------------------------
+// §5a Skills — data structures only (engine logic in next phase)
+// -----------------------------------------------------------------------------
+
+export type BasicSkillKind = 'refill' | 'cleanUp';
+export type HeroSkillKind = 'speedUp' | 'staminaUp' | 'propsUp' | 'propXUp' | 'winner';
+export type TeamSkillKind =
+  | 'goodAsNew' | 'horsePower' | 'radarSight'
+  | 'nearMiss' | 'timeWarp' | 'clone';
+export type SkillKind = BasicSkillKind | HeroSkillKind | TeamSkillKind;
+
+// Static pool descriptor — name/description for UI display.
+// propKey is set only on propXUp entries (one pool entry per prop).
+export interface SkillEntry {
+  kind: SkillKind;
+  propKey?: PropKey;
+  name: string;
+  description: string;
 }
+
+// Acquired skill — delta/params drawn from RNG at acquisition time and stored
+// on the entry for auditability and replay (never re-rolled from config bounds).
+export type AcquiredSkill =
+  // Basic — auto-granted at level threshold
+  | { kind: 'refill';     acquiredTick: number }
+  | { kind: 'cleanUp';    acquiredTick: number }
+  // Hero — chosen from pool at heroSkillLevel
+  | { kind: 'speedUp';    acquiredTick: number; delta: number }
+  | { kind: 'staminaUp';  acquiredTick: number; delta: number }
+  | { kind: 'propsUp';    acquiredTick: number; delta: number }
+  | { kind: 'propXUp';    acquiredTick: number; propKey: PropKey; delta: number }
+  | { kind: 'winner';     acquiredTick: number; eventsGranted: number }
+  // Team — chosen from pool at teamSkillLevel; removed from pool after selection
+  | { kind: 'goodAsNew';  acquiredTick: number; propPenalty: number }
+  | { kind: 'horsePower'; acquiredTick: number; staminaDelta: number; speedDelta: number; propPenalty: number }
+  | { kind: 'radarSight'; acquiredTick: number }
+  | { kind: 'nearMiss';   acquiredTick: number; delta: number }
+  | { kind: 'timeWarp';   acquiredTick: number; delta: number }
+  | { kind: 'clone';      acquiredTick: number }
 
 export interface Hero {
   id: HeroId;
@@ -326,7 +387,12 @@ export interface Hero {
   restTicksRemaining: number;
   exhaustedTicksRemaining: number;
 
-  skills: HeroSkill[]; // stub — next phase
+  // Skills — acquired over the hero's lifetime (max maxSkillCount)
+  skills: AcquiredSkill[];
+  pendingRefill: boolean;                          // refill armed, fires on next stamina depletion
+  lossStatusShield: boolean;                       // cleanUp armed, blocks next lossStatus application
+  winnerMode: { eventsRemaining: number } | null;  // active winner streak countdown
+  cloneActive: boolean;                            // hero counts as 2 slots in a 2-hero event
 }
 
 // -----------------------------------------------------------------------------
@@ -418,6 +484,10 @@ export interface GameState {
   nextEventSpawnTick: number;
   spawnInterval: number;
   maxActiveEvents: number;
+
+  // Skills — team-scope state
+  availableTeamSkillPool: TeamSkillKind[]; // shrinks as heroes acquire team skills
+  radarSightActive: boolean;               // set when any hero acquires radarSight
 
   // Determinism — seeded PRNG state; with the action log this makes any
   // game replayable bit-for-bit
