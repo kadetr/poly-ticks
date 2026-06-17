@@ -1,0 +1,137 @@
+/* =============================================================================
+   shared.css — small presentational primitives reused across panels/slots.
+   Debug palette (§11 — visual identity deferred); reuses tokens.css custom
+   properties.
+   ============================================================================= */
+
+.btn {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-label);
+  font-weight: 600;
+  color: #e8e8e8;
+  background: #ffffff14;
+  border: 1px solid #ffffff33;
+  border-radius: 4px;
+  padding: 4px 10px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.btn:hover:not(:disabled) {
+  background: #ffffff26;
+  border-color: #ffffff55;
+}
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.btn--small {
+  font-size: 10px;
+  padding: 2px 6px;
+  font-weight: 400;
+}
+.btn--ghost {
+  background: transparent;
+  border-color: rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.55);
+}
+.btn--ghost:hover:not(:disabled) {
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.35);
+  color: rgba(255,255,255,0.8);
+}
+
+.status-badge {
+  display: inline-block;
+  font-size: var(--font-size-label);
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #ffffff1a;
+  color: #e8e8e8;
+  white-space: nowrap;
+}
+.status-badge--good {
+  background: #3a6b3a;
+  color: #d6f5d6;
+}
+.status-badge--bad {
+  background: #6b3a3a;
+  color: #f5d6d6;
+}
+.status-badge--warning {
+  background: #6b5a2a;
+  color: #f5e6c8;
+}
+
+.stat-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 3px;
+  background: #ffffff1a;
+  overflow: hidden;
+  font-size: var(--font-size-label);
+  min-width: 80px;
+}
+.stat-bar__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-hero);
+  border-radius: 3px;
+}
+.stat-bar--xp .stat-bar__fill {
+  background: var(--color-selected);
+}
+.stat-bar--stamina .stat-bar__fill {
+  background: #e0e0e0;
+}
+.stat-bar__label {
+  position: relative;
+  z-index: 1;
+  display: block;
+  text-align: center;
+  line-height: 14px;
+  mix-blend-mode: difference;
+  color: #fff;
+}
+.stat-bar--stamina .stat-bar__label {
+  mix-blend-mode: normal;
+  color: #1a1a1a;
+}
+
+.countdown-pill {
+  font-size: var(--font-size-label);
+  opacity: 0.75;
+}
+
+.prop-spend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.prop-spend-row__label {
+  font-size: var(--font-size-label);
+  min-width: 64px;
+  flex-shrink: 0;
+}
+.stat-bar--prop {
+  flex: 1;
+}
+.prop-spend-row__plus {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  line-height: 1;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--font-ui);
+  border-radius: 3px;
+  border: 1px solid var(--color-selected);
+  background: transparent;
+  color: var(--color-selected);
+  cursor: pointer;
+  padding: 0;
+}
+.prop-spend-row__plus:disabled {
+  opacity: 0.3;
+  cursor: default;
+}

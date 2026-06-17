@@ -1,0 +1,165 @@
+/* =============================================================================
+   map.css — structural styling for the map. All visual values come from
+   tokens.css custom properties; the visual-identity pass edits tokens, not
+   this file (except where structure itself changes).
+   ============================================================================= */
+
+.map {
+  position: relative;
+  font-family: var(--font-ui);
+  user-select: none;
+}
+
+/* Background layer: auto-placed grid of tiles (DOM order = row-major). */
+.map__grid {
+  display: grid;
+  position: absolute;
+  inset: 0;
+}
+
+.tile {
+  width: var(--tile-size);
+  height: var(--tile-size);
+  box-sizing: border-box;
+}
+
+.tile--road {
+  background: var(--color-road);
+  box-shadow: inset 0 0 0 1px var(--color-grid-line);
+}
+.tile--slot {
+  background: var(--color-slot);
+}
+.tile--base {
+  background: var(--color-base);
+}
+.tile--hover {
+  box-shadow: inset 0 0 0 2px var(--color-hover);
+}
+
+/* Overlay layer: slot markers and hero tokens, absolutely positioned. */
+.map__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none; /* children re-enable; lets tile hover through gaps */
+}
+
+.slot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 1px;
+  box-sizing: border-box;
+  pointer-events: auto;
+  cursor: pointer;
+  background: transparent;
+  padding: 2px 3px;
+  overflow: hidden;
+}
+
+.slot__label {
+  font-size: var(--font-size-label);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.slot__id {
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.slot__title {
+  font-size: var(--font-size-label);
+  font-weight: 700;
+  line-height: 1.1;
+  pointer-events: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.slot__difficulty,
+.slot__countdown {
+  font-size: var(--font-size-label);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.slot__result {
+  font-size: var(--font-size-label);
+  font-weight: 700;
+  pointer-events: none;
+}
+.slot__result--won {
+  color: #8fe08f;
+}
+.slot__result--lost {
+  color: #f08f8f;
+}
+
+.slot--event .slot__label {
+  color: var(--color-slot-label);
+}
+.slot--base .slot__label {
+  color: var(--color-base-label);
+}
+
+/* Occupied slots: distinct tint per event status, covering the 4 tiles
+   beneath as one shape. Dark text — all tints here are light pastels. */
+.slot[data-event-status] {
+  color: var(--color-slot-label);
+}
+.slot[data-event-status="active"] {
+  background: var(--color-slot-active);
+}
+.slot[data-event-status="in_progress"] {
+  background: var(--color-slot-in-progress);
+}
+.slot[data-event-status="resolved_won"] {
+  background: var(--color-slot-won);
+}
+.slot[data-event-status="resolved_lost"] {
+  background: var(--color-slot-lost);
+}
+
+.slot--selected {
+  box-shadow: inset 0 0 0 2px var(--color-selected);
+}
+
+.hero-token {
+  position: absolute;
+  width: calc(var(--tile-size) - 2 * var(--token-inset));
+  height: calc(var(--tile-size) - 2 * var(--token-inset));
+  margin: var(--token-inset);
+  border-radius: 50%;
+  background: var(--color-hero);
+  box-shadow: 0 0 0 2px var(--color-hero-ring);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+  /* Step 3: animate-through-path — see --hero-move-duration in tokens.css */
+  transition: left var(--hero-move-duration) linear, top var(--hero-move-duration) linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-token {
+    transition: none;
+  }
+}
+
+.hero-token__initial {
+  color: #fff;
+  font-size: var(--font-size-token);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.hero-token--selected {
+  box-shadow: 0 0 0 2px var(--color-selected);
+}

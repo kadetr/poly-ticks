@@ -1,0 +1,203 @@
+// =============================================================================
+// engine/resolution.ts — "the payoff": resolve-once + chaining, ATOMIC.
+//
+// resolveEvent runs for a single in_progress event whose workTicksElapsed has
+// reached ticksRequired (detected by tick.ts's resolveCompletedEvents). In one
+// pass it: rolls the outcome (win/loss), rolls + applies a lossStatus on loss,
+// awards xp/level-ups, releases the assigned heroes per the chaining rule
+// (idle-at-slot, or forced returning on an activated lossStatus), and stores
+// the result. ACKNOWLEDGE_RESULT / slot-lifecycle is step 6 — out of scope.
+//
+// First module to draw RNG since step 1. `rng` is the SAME RngCursor created
+// in applyAction(ADVANCE_TICK); calling rng.next() mutates its closure state
+// in place, so the caller's eventual `rngState: rng.state` write-back picks up
+// every draw made here — no separate threading needed.
+// =============================================================================
+
+import type {
+  EventId,
+  EventResult,
+  GameConfig,
+  GameContext,
+  GameState,
+  Hero,
+  HeroId,
+  LossStatusKey,
+} from '../types';
+import type { RngCursor } from './rng';
+import { getEffectiveProperties, combineProps, averageCoverage } from './props';
+import { deficitLossStatus } from './loss-status';
+import { findPath } from './pathfinding';
+import { baseSlot } from './map';
+
+/**
+ * WHETHER a loss applies a lossStatus at all (separate from WHICH — that's
+ * deficitLossStatus, step 2). Pick the highest tier whose minEventsResolved
+ * <= totalEventsResolved (same band-picking pattern as difficultyFromCoverage).
+ * Replaces the old hardcoded lossStatusActivationChance(totalEventsResolved).
+ */
+export function lossStatusGate(
+  config: GameConfig,
+  totalEventsResolved: number,
+): number {
+  let chance = config.lossStatusGateTiers[0]?.chance ?? 0;
+  for (const tier of config.lossStatusGateTiers) {
+    if (totalEventsResolved >= tier.minEventsResolved) chance = tier.chance;
+  }
+  return chance;
+}
+
+/**
+ * Awards xp and applies the level-up loop (ported from the old
+ * applyXpAndLevelUp): while xp >= xpToNextLevel && level < maxLevel,
+ * level++, xpToNextLevel = level*xpPerLevel, unspentLevelPoints +=
+ * levelPointsPerLevel. Skill-unlock-at-5/10/15 is dormant — no
+ * pendingSkillChoice type yet (skills deferred), so no branch for it.
+ */
+export function awardXpAndLevelUp(
+  config: GameConfig,
+  hero: Hero,
+  xpGained: number,
+): Hero {
+  const { xpPerLevel, levelPointsPerLevel, maxLevel, increaseStamina } =
+    config.progression;
+  let xp = hero.xp + xpGained;
+  let level = hero.level;
+  let xpToNextLevel = hero.xpToNextLevel;
+  let unspentLevelPoints = hero.unspentLevelPoints;
+  let maxStamina = hero.maxStamina;
+  let stamina = hero.stamina;
+
+  while (xp >= xpToNextLevel && level < maxLevel) {
+    xp -= xpToNextLevel;
+    level += 1;
+    xpToNextLevel = level * xpPerLevel;
+    unspentLevelPoints += levelPointsPerLevel;
+    maxStamina += 1;
+    stamina += increaseStamina;
+  }
+
+  return {
+    ...hero,
+    xp,
+    level,
+    xpToNextLevel,
+    unspentLevelPoints,
+    maxStamina,
+    stamina,
+  };
+}
+
+/**
+ * Resolve a single event (assumed already past its work-tick threshold).
+ * Pure given `rng` as an external mutable cursor (see module header).
+ *
+ * `completedTick` is passed in (= the tick number AFTER this ADVANCE_TICK's
+ * increment) rather than read from state, since resolution runs before the
+ * tick counter is bumped in index.ts's composition.
+ */
+export function resolveEvent(
+  ctx: GameContext,
+  state: GameState,
+  rng: RngCursor,
+  eventId: EventId,
+  completedTick: number,
+): GameState {
+  const { config } = ctx;
+  const event = state.events.entities[eventId];
+  const heroIds = event.assignedHeroIds;
+  const heroesBefore = heroIds.map((id) => state.heroes.entities[id]);
+
+  // 1. Effective props — 1-hero direct, 2-hero combined (step 2 functions).
+  const effectivePerHero = heroesBefore.map((h) =>
+    getEffectiveProperties(config, h),
+  );
+  const combinedProps =
+    effectivePerHero.length === 2
+      ? combineProps(config, effectivePerHero[0], effectivePerHero[1])
+      : effectivePerHero[0];
+
+  // 2. Coverage — the single metric for win-prob AND difficulty (step 2).
+  const coverage = averageCoverage(config, combinedProps, event.requirements);
+
+  // 3. Stamina multiplier — per-hero ratio; 2-hero → MIN (decision C: the
+  // weaker contributor sets the team's stamina-effectiveness).
+  const ratios = heroesBefore.map((h) =>
+    event.staminaCost > 0 ? Math.min(1, h.stamina / event.staminaCost) : 1,
+  );
+  const staminaMultiplier = ratios.length > 0 ? Math.min(...ratios) : 1;
+
+  // 4. Win roll — first RNG draw since step 1.
+  const winProbability = coverage * staminaMultiplier;
+  const roll = rng.next();
+  const won = roll < winProbability;
+
+  // 5. LossStatus roll — per-EVENT (decision B), fixed duration (decision D).
+  let lossKey: LossStatusKey | null = null;
+  let lossTicks = 0;
+  if (!won) {
+    const gate = lossStatusGate(config, state.totalEventsResolved);
+    const activationRoll = rng.next();
+    if (activationRoll < gate) {
+      lossKey = deficitLossStatus(config, combinedProps, event.requirements);
+      const def = config.lossStatuses.find((ls) => ls.key === lossKey);
+      lossTicks = def?.durationTicks ?? 1;
+    }
+  }
+
+  // 6+7. Apply xp/level-up and/or lossStatus, then chaining release.
+  const xpAwarded = won ? event.rewardXp : 0;
+  const lossStatusApplied: Partial<Record<HeroId, LossStatusKey>> = {};
+  const heroEntities: Record<HeroId, Hero> = { ...state.heroes.entities };
+  const base = baseSlot(state.map);
+
+  for (const hero of heroesBefore) {
+    let h = hero;
+    if (won && xpAwarded > 0) {
+      h = awardXpAndLevelUp(config, h, xpAwarded);
+    }
+    if (lossKey !== null) {
+      h = { ...h, lossStatus: { key: lossKey, ticksRemaining: lossTicks } };
+      lossStatusApplied[h.id] = lossKey;
+      // Forced returning — chaining rule (loss WITH lossStatus).
+      const path = findPath(state.map, h.tileId, base);
+      h = { ...h, status: 'returning', path, assignedEventId: null };
+    } else {
+      // Won, or lost without activation — idle AT THE SLOT, chainable.
+      h = { ...h, status: 'idle', path: [], assignedEventId: null };
+    }
+    heroEntities[h.id] = h;
+  }
+
+  // Recompute totalHeroLevels (level-ups may have changed it).
+  let totalHeroLevels = 0;
+  for (const id of state.heroes.ids) totalHeroLevels += heroEntities[id].level;
+
+  const result: EventResult = {
+    won,
+    winProbability,
+    coverage,
+    xpAwarded,
+    lossStatusApplied,
+  };
+
+  return {
+    ...state,
+    score: state.score + (won ? event.rewardXp : 0),
+    heroes: { ...state.heroes, entities: heroEntities },
+    events: {
+      ...state.events,
+      entities: {
+        ...state.events.entities,
+        [eventId]: {
+          ...event,
+          status: won ? 'resolved_won' : 'resolved_lost',
+          result,
+          completedTick,
+        },
+      },
+    },
+    totalHeroLevels,
+    totalEventsResolved: state.totalEventsResolved + 1,
+  };
+}

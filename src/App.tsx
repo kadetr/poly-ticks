@@ -1,0 +1,244 @@
+// =============================================================================
+// App.tsx — step 4: full turn loop. EventCard + HeroPanel wired to
+// ASSIGN_HERO/SEND_HOME; SlotMarker shows the full per-slot lifecycle via
+// slotDisplays.
+//
+// Container subscribes to `game` as a whole (turn-based — the whole UI
+// legitimately updates each turn) and derives slotDisplays / assignable
+// heroes / labels via useMemo over engine selector functions, rather than
+// per-field useSelector+shallowEqual wrappers (a simplification vs the
+// store/selectors.ts framing sketched in ui-requirements.md §3 — contained,
+// easy to split out later if profiling calls for it).
+// =============================================================================
+
+import { useMemo } from 'react';
+import { useAppDispatch, useAppSelector } from './store';
+import { applyGameAction, endTurn } from './store/thunks';
+import { CONFIG } from './config';
+import { DomMapRenderer, TILE_SIZE, type MapGeometry, type SlotDisplay } from './components/map';
+import { Hud } from './components/hud';
+import { EventPanel, HeroPanel } from './components/panels';
+import type { VisibleEventEntry, EventColorVariant } from './components/panels';
+import { selectHero, selectSlot, hoverTile } from './store/uiSlice';
+import {
+  getAssignableHeroes,
+  getEventOccupancy,
+  getEventDifficulty,
+  getCombinedEffectiveProps,
+  previewDifficulty,
+  difficultyLabel,
+  lossStatusLabel,
+  slotTileIds,
+  baseSlot,
+} from './engine';
+import type { Hero, HeroId, PropKey, SlotId } from './types';
+import './styles/tokens.css';
+import './App.css';
+
+export default function App() {
+  const dispatch = useAppDispatch();
+  const game = useAppSelector((s) => s.game);
+  const ui = useAppSelector((s) => s.ui);
+
+  const { map, heroes: heroesState, tick, phase, gameOver, score, missedEventCount } = game;
+  const heroes = heroesState.ids.map((id) => heroesState.entities[id]);
+
+  const geom: MapGeometry = {
+    size: map.size,
+    eventSize: CONFIG.map.eventSize,
+    tileSize: TILE_SIZE,
+  };
+
+  // Per-slot occupancy + resolved labels — drives SlotMarker's full
+  // lifecycle (active/in_progress/resolved/empty, §4.1).
+  const slotDisplays = useMemo<Record<SlotId, SlotDisplay>>(() => {
+    const out: Record<SlotId, SlotDisplay> = {};
+    for (const slot of map.slots) {
+      const occupancy = getEventOccupancy(CONFIG, game, slot.id, tick);
+      let difficultyLbl: string | null = null;
+      const event = occupancy.event;
+      if (event?.status === 'in_progress') {
+        const assigned = event.assignedHeroIds
+          .map((id) => heroesState.entities[id])
+          .filter((h): h is Hero => !!h);
+        const diff = getEventDifficulty(CONFIG, event, assigned);
+        difficultyLbl = diff ? difficultyLabel(CONFIG, diff) : null;
+      }
+      out[slot.id] = { occupancy, difficultyLabel: difficultyLbl };
+    }
+    return out;
+    // map/tick/heroesState all derive from `game` — re-running on `game`
+    // change is exactly "recompute once per turn".
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game]);
+
+  const visibleEvents = useMemo<VisibleEventEntry[]>(() => {
+    return map.slots
+      .map((slot) => {
+        const display = slotDisplays[slot.id];
+        if (!display?.occupancy.event) return null;
+        const event = display.occupancy.event;
+        let colorVariant: EventColorVariant;
+        if (event.status === 'resolved_won') colorVariant = 'won';
+        else if (event.status === 'resolved_lost') colorVariant = 'lost';
+        else if (event.status === 'in_progress' && event.assignedHeroIds.some((id) => heroesState.entities[id]?.status === 'travelling')) colorVariant = 'travelling';
+        else if (event.status === 'in_progress') colorVariant = 'working';
+        else colorVariant = 'active';
+        return { slotId: slot.id, event, occupancy: display.occupancy, difficultyLabel: display.difficultyLabel, colorVariant };
+      })
+      .filter((e): e is VisibleEventEntry => e !== null);
+  }, [slotDisplays, map.slots, heroesState]);
+
+  const selectedDisplay = ui.selectedSlotId !== null ? slotDisplays[ui.selectedSlotId] : undefined;
+  const selectedOccupancy = selectedDisplay?.occupancy ?? { event: null, countdownKind: null, countdownTicks: null };
+  const selectedEvent = selectedOccupancy.event;
+
+  const assignedHeroes = selectedEvent
+    ? selectedEvent.assignedHeroIds.map((id) => heroesState.entities[id]).filter((h): h is Hero => !!h)
+    : [];
+
+  const lossStatusEntries = useMemo(() => {
+    if (!selectedEvent?.result) return [];
+    return Object.entries(selectedEvent.result.lossStatusApplied)
+      .filter((e): e is [string, string] => e[1] !== undefined)
+      .map(([heroId, key]) => ({
+        heroName: heroesState.entities[heroId]?.name ?? heroId,
+        label: lossStatusLabel(CONFIG, key) ?? key,
+      }));
+  }, [selectedEvent, heroesState]);
+
+  const assignableHeroes = useMemo(() => getAssignableHeroes(game), [game]);
+
+  // Per-candidate difficulty preview ("if THIS hero joined, how hard would
+  // this be?") — shown next to each assignable hero in EventCard. Works for
+  // 'active' events too (assignedHeroes may be empty).
+  const assignablePreviewDifficulty = useMemo(() => {
+    const out: Record<HeroId, string | null> = {};
+    if (!selectedEvent) return out;
+    for (const h of assignableHeroes) {
+      const diff = previewDifficulty(CONFIG, selectedEvent, assignedHeroes, h);
+      out[h.id] = difficultyLabel(CONFIG, diff);
+    }
+    return out;
+  }, [selectedEvent, assignedHeroes, assignableHeroes]);
+
+  const selectedEventHasOpenSlot =
+    !!selectedEvent &&
+    (selectedEvent.status === 'active' || selectedEvent.status === 'in_progress') &&
+    selectedEvent.assignedHeroIds.length < selectedEvent.heroSlotsRequired;
+
+  const baseTileIds = useMemo(() => new Set(slotTileIds(CONFIG.map, baseSlot(map))), [map]);
+  const isHeroAtBase = (heroId: HeroId) => {
+    const hero = heroesState.entities[heroId];
+    return !!hero && baseTileIds.has(hero.tileId);
+  };
+
+  const lossStatusLabels = useMemo(() => {
+    const out: Record<HeroId, string | null> = {};
+    for (const h of heroes) out[h.id] = lossStatusLabel(CONFIG, h.lossStatus.key);
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heroesState]);
+
+  const propDefs = useMemo(() => CONFIG.props.map((p) => ({ key: p.key, label: p.label, max: p.max, color: p.color })), []);
+
+  // Battlefield radar (EventCard, resolved events only): "what we brought" —
+  // the assigned heroes' CURRENT combined effective props. Cheap to compute
+  // unconditionally given assignedHeroes is already derived; EventCard only
+  // renders it for resolved_won/resolved_lost.
+  const combinedEffectiveProps = useMemo(
+    () => getCombinedEffectiveProps(CONFIG, assignedHeroes),
+    [assignedHeroes],
+  );
+
+  // Single-select with toggle: clicking the already-selected hero (on the
+  // map or in HeroPanel) deselects it — HeroCard collapses back to its
+  // compact row, no card stays "stuck" expanded.
+  const onSelectHero = (heroId: HeroId) => {
+    dispatch(selectHero(ui.selectedHeroId === heroId ? null : heroId));
+  };
+
+  const onAssign = (heroId: HeroId) => {
+    if (!selectedEvent) return;
+    dispatch(applyGameAction({ type: 'ASSIGN_HERO', heroId, eventId: selectedEvent.id }));
+  };
+  const onSendHome = (heroId: HeroId) => {
+    dispatch(applyGameAction({ type: 'SEND_HOME', heroId }));
+  };
+  const onCancelSendHome = (heroId: HeroId) => {
+    dispatch(applyGameAction({ type: 'CANCEL_SEND_HOME', heroId }));
+  };
+  const onUnassign = (heroId: HeroId) => {
+    dispatch(applyGameAction({ type: 'UNASSIGN_HERO', heroId }));
+  };
+  const onSpendLevelPoint = (heroId: HeroId, propKey: PropKey) => {
+    dispatch(applyGameAction({ type: 'SPEND_LEVEL_POINT', heroId, propKey }));
+  };
+
+  return (
+    <div className="app">
+      <Hud
+        tick={tick}
+        phase={phase}
+        gameOver={gameOver}
+        score={score}
+        missedEventCount={missedEventCount}
+        maxMissedEvents={CONFIG.maxMissedEvents}
+        onEndTurn={() => dispatch(endTurn())}
+      />
+
+      <main className="app__main">
+        <aside className="app__event-panel">
+          <EventPanel
+            visibleEvents={visibleEvents}
+            selectedSlotId={ui.selectedSlotId}
+            assignedHeroes={assignedHeroes}
+            assignableHeroes={assignableHeroes}
+            assignablePreviewDifficulty={assignablePreviewDifficulty}
+            lossStatusEntries={lossStatusEntries}
+            propDefs={propDefs}
+            combinedEffectiveProps={combinedEffectiveProps}
+            onSelectEvent={(slotId) => dispatch(selectSlot(slotId))}
+            onAssign={onAssign}
+            onUnassign={onUnassign}
+            onSendHome={onSendHome}
+            onCancelSendHome={onCancelSendHome}
+          />
+        </aside>
+
+        <DomMapRenderer
+          tiles={map.tiles}
+          slots={map.slots}
+          heroes={heroes}
+          geom={geom}
+          propDefs={propDefs}
+          selection={{
+            slotId: ui.selectedSlotId,
+            heroId: ui.selectedHeroId,
+            hoveredTileId: ui.hoveredTileId,
+          }}
+          slotDisplays={slotDisplays}
+          onSlotClick={(id) => dispatch(selectSlot(id))}
+          onHeroClick={onSelectHero}
+          onTileHover={(id) => dispatch(hoverTile(id))}
+        />
+
+        <aside className="app__hero-panel">
+          <HeroPanel
+            heroes={heroes}
+            selectedHeroId={ui.selectedHeroId}
+            selectedEventHasOpenSlot={selectedEventHasOpenSlot}
+            isHeroAtBase={isHeroAtBase}
+            lossStatusLabels={lossStatusLabels}
+            propDefs={propDefs}
+            onSelectHero={onSelectHero}
+            onAssign={onAssign}
+            onSendHome={onSendHome}
+            onCancelSendHome={onCancelSendHome}
+            onSpendLevelPoint={onSpendLevelPoint}
+          />
+        </aside>
+      </main>
+    </div>
+  );
+}

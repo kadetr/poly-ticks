@@ -1,0 +1,41 @@
+/* =============================================================================
+   hud.css — top bar. Debug palette (§11 — visual identity deferred); reuses
+   tokens.css custom properties so the identity pass can re-skin without
+   touching this structure.
+   ============================================================================= */
+
+.hud {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  font-family: var(--font-ui);
+}
+
+.hud__title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.hud__stat {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.hud__end-turn {
+  margin-left: auto;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 400;
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--color-hero);
+  background: var(--color-hero);
+  color: #fff;
+  cursor: pointer;
+}
+
+.hud__end-turn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

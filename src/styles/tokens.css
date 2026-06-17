@@ -1,0 +1,49 @@
+/* =============================================================================
+   tokens.css — the single place every visual value lives.
+
+   STEP 2 uses a DEBUG palette (flat colours, matching the data sketch:
+   road = grey, slot = white, base = green). The deferred "visual identity"
+   pass changes ONLY this file plus component stylesheets — no structural or
+   component-logic changes. Keep all colours, sizes, and spacing here as
+   custom properties so that swap stays purely a styling concern.
+   ============================================================================= */
+
+:root {
+  /* Geometry — fixed-size map. Tile size drives everything (overlay math,
+     slot footprints, token size). Change here, whole map rescales. */
+  --tile-size: 40px;
+  --token-inset: 5px; /* hero token sits inset within its tile */
+
+  /* Debug palette (placeholder — replaced by the visual-identity pass) */
+  --color-bg: #1e1e22;
+  --color-road: #9a9a9a;
+  --color-slot: #f4f4f4;
+  --color-base: #7bb274;
+  --color-grid-line: #00000022;
+
+  --color-slot-label: #333333;
+  --color-base-label: #1d3b1a;
+
+  /* Occupied-slot tints by event status — empty slots stay --color-slot. */
+  --color-slot-active: #ffe9a8;
+  --color-slot-in-progress: #a8c9ff;
+  --color-slot-won: #b8f0b8;
+  --color-slot-lost: #f5b8b8;
+
+  --color-hero: #2f6fb0;
+  --color-hero-ring: #ffffff;
+
+  --color-selected: #e0a32e;
+  --color-hover: #ffffff66;
+
+  /* Step 3: per-tile animation step for HeroToken's animate-through-path.
+     MUST match STEP_MS in HeroToken.tsx (the setTimeout that staggers
+     multi-tile moves) — two sources, kept in sync by hand (PoC tradeoff,
+     same as --tile-size/TILE_SIZE in layout.ts). */
+  --hero-move-duration: 180ms;
+
+  /* Type — utility only at this stage; identity pass owns real typography */
+  --font-ui: ui-sans-serif, system-ui, sans-serif;
+  --font-size-label: 11px;
+  --font-size-token: 10px;
+}

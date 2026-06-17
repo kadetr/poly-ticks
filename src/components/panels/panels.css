@@ -1,0 +1,417 @@
+/* =============================================================================
+   panels.css — EventCard, HeroPanel/HeroCard.
+   Reuses tokens.css custom properties.
+   ============================================================================= */
+
+/* ─── Event Card ──────────────────────────────────────────────────────────── */
+
+.event-card {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  background: #161a22;
+  border: 1px solid #ffffff14;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 240px;
+  flex-shrink: 0;
+}
+.event-card--empty {
+  padding: 14px;
+  opacity: 0.5;
+}
+.event-card__placeholder {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(255,255,255,0.5);
+}
+
+/* Title row */
+.event-card__title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 11px;
+  border-bottom: 1px solid #ffffff12;
+}
+.event-card__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f2f2f2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.event-card__status-chip {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255,255,255,0.45);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Section wrapper */
+.event-card__section {
+  padding: 9px 14px 11px;
+  border-bottom: 1px solid #ffffff0e;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.event-card__section--assign {
+  border-bottom: none;
+}
+
+/* Section label — "TASKS", "REQUIREMENTS" */
+.event-card__section-label {
+  margin: 0;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(255,255,255,0.35);
+}
+
+/* Tasks list */
+.event-card__tasks {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: rgba(255,255,255,0.78);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* Requirements stats row */
+.event-card__req-stats {
+  display: flex;
+  gap: 18px;
+}
+.event-card__req-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.event-card__req-stat-label {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255,255,255,0.35);
+}
+.event-card__req-stat-value {
+  font-size: 17px;
+  font-weight: 700;
+  color: #e8e8e8;
+  line-height: 1.15;
+}
+.event-card__req-stat-value--difficulty {
+  font-size: 13px;
+  color: #a0c4ff;
+}
+
+/* Hero rows (one per slot, horizontal) */
+.event-card__hero-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.event-card__hero-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  min-height: 28px;
+}
+.event-card__hero-row-name {
+  flex: 1;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e8e8e8;
+}
+.event-card__hero-row-status {
+  font-size: 9.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255,255,255,0.38);
+}
+.event-card__hero-row-empty {
+  font-size: 11px;
+  color: rgba(255,255,255,0.18);
+  font-style: italic;
+}
+
+/* Resolution (result state) */
+.event-card__resolution {
+  display: flex;
+  flex-direction: column;
+}
+.event-card__radar-wrap {
+  padding: 10px 14px 6px;
+  border-bottom: 1px solid #ffffff0e;
+}
+
+/* WIN / LOSS verdict */
+.event-card__verdict {
+  padding: 10px 14px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  border-bottom: 1px solid #ffffff0e;
+}
+.event-card__verdict--won {
+  color: #7ee87e;
+  background: rgba(40,160,60,0.10);
+}
+.event-card__verdict--lost {
+  color: #f28f8f;
+  background: rgba(200,40,40,0.10);
+}
+
+/* Per-hero result rows */
+.event-card__result-heroes {
+  padding: 8px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.event-card__result-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.event-card__result-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e8e8e8;
+}
+.event-card__result-xp {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f0d060;
+}
+.event-card__result-loss-status {
+  font-size: 11px;
+  font-weight: 600;
+  color: #f28f8f;
+}
+
+/* Assignable hero list */
+.event-card__no-heroes {
+  margin: 0;
+  font-size: 11.5px;
+  color: rgba(255,255,255,0.4);
+  font-style: italic;
+}
+.event-card__assignable {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.event-card__assignable li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.event-card__assignable-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: #e0e0e0;
+}
+.event-card__preview-difficulty {
+  font-size: 11px;
+  color: #a0c4ff;
+  white-space: nowrap;
+}
+
+.event-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.event-panel__placeholder {
+  font-size: var(--font-size-label);
+  opacity: 0.6;
+  padding: 8px 0;
+  margin: 0;
+}
+
+.event-item {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.event-item--active {
+  background: rgba(255, 255, 255, 0.07);
+}
+.event-item--active:hover:not(.event-item--expanded) {
+  background: rgba(255, 255, 255, 0.12);
+}
+.event-item--travelling {
+  background: rgba(30, 100, 210, 0.30);
+}
+.event-item--travelling:hover:not(.event-item--expanded) {
+  background: rgba(30, 100, 210, 0.40);
+}
+.event-item--working {
+  background: rgba(0, 160, 150, 0.22);
+}
+.event-item--working:hover:not(.event-item--expanded) {
+  background: rgba(0, 160, 150, 0.32);
+}
+.event-item--won {
+  background: rgba(40, 150, 60, 0.30);
+}
+.event-item--won:hover:not(.event-item--expanded) {
+  background: rgba(40, 150, 60, 0.40);
+}
+.event-item--lost {
+  background: rgba(190, 40, 40, 0.30);
+}
+.event-item--lost:hover:not(.event-item--expanded) {
+  background: rgba(190, 40, 40, 0.40);
+}
+.event-item--expanded {
+  cursor: default;
+  box-shadow: 0 0 0 1px var(--color-selected);
+}
+.event-item__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.event-item--expanded .event-item__header {
+  border-bottom: 1px solid #ffffff1a;
+}
+.event-item__title {
+  font-weight: 600;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.event-item__status {
+  font-size: var(--font-size-label);
+  opacity: 0.7;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.event-item__detail .event-card {
+  background: none;
+  border-radius: 0;
+  padding: 10px 12px;
+  min-width: unset;
+}
+
+.hero-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.hero-card {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  background: #ffffff0d;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+.hero-card--selected {
+  box-shadow: 0 0 0 2px var(--color-selected);
+}
+.hero-card__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hero-card__name {
+  font-weight: 700;
+}
+.hero-card__role {
+  font-size: var(--font-size-label);
+  opacity: 0.7;
+}
+.hero-card__level {
+  margin-left: auto;
+  font-size: var(--font-size-label);
+  opacity: 0.85;
+}
+.hero-card__bars {
+  display: flex;
+  gap: 6px;
+}
+.hero-card__bars .stat-bar {
+  flex: 1;
+  min-width: 0;
+}
+.hero-card__meta {
+  display: flex;
+  gap: 10px;
+  font-size: var(--font-size-label);
+  opacity: 0.85;
+}
+.hero-card__props {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hero-card__available-points {
+  align-self: flex-end;
+  font-size: var(--font-size-label);
+  opacity: 0.85;
+}
+.hero-card__available-points strong {
+  color: var(--color-selected);
+}
+.hero-card__actions {
+  display: flex;
+  gap: 8px;
+}
+.hero-card__actions button {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-label);
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #ffffff33;
+  background: transparent;
+  color: #e8e8e8;
+  cursor: pointer;
+}
+.hero-card__actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

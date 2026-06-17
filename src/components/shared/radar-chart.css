@@ -1,0 +1,48 @@
+/* =============================================================================
+   radar-chart.css — debug palette (§11 — visual identity deferred); reuses
+   tokens.css custom properties.
+   ============================================================================= */
+
+.radar-chart {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.radar-chart__ring {
+  fill: none;
+  stroke: #ffffff1f;
+  stroke-width: 1;
+}
+
+.radar-chart__axis-line {
+  stroke: #ffffff33;
+  stroke-width: 1;
+}
+
+.radar-chart__series {
+  stroke-width: 1.5;
+}
+.radar-chart__series--requirement {
+  fill: #f08f8f;
+  fill-opacity: 0.18;
+  stroke: #f08f8f;
+}
+.radar-chart__series--combined {
+  fill: var(--color-hero);
+  fill-opacity: 0.35;
+  stroke: var(--color-hero);
+}
+
+.radar-chart__label {
+  font-size: 9px;
+  font-weight: 600;
+  fill: #e8e8e8;
+  font-family: var(--font-ui);
+}
+
+.radar-chart__value-label {
+  font-size: 8px;
+  fill: #e8e8e899;
+  font-family: var(--font-ui);
+}
