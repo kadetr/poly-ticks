@@ -384,11 +384,6 @@
   font-size: var(--font-size-label);
   opacity: 0.85;
 }
-.hero-card__props {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
 .hero-card__available-points {
   align-self: flex-end;
   font-size: var(--font-size-label);
@@ -396,6 +391,16 @@
 }
 .hero-card__available-points strong {
   color: var(--color-selected);
+}
+.hero-card__props {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+/* tighten label width in the narrow grid columns */
+.hero-card__props .prop-spend-row__label {
+  min-width: 0;
+  width: 70px;
 }
 .hero-card__actions {
   display: flex;

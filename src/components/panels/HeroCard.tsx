@@ -74,10 +74,10 @@ export function HeroCard({
       <header className='hero-card__header'>
         <span className='hero-card__name'>{hero.name}</span>
         <span className='hero-card__role'>{hero.role}</span>
-        <StatusBadge label={hero.status} />
-        {lossStatusLabel && (
-          <StatusBadge label={lossStatusLabel} variant='warning' />
-        )}
+        {lossStatusLabel
+          ? <StatusBadge label={lossStatusLabel} variant='warning' />
+          : <StatusBadge label={hero.status} />
+        }
         <span className='hero-card__level'>Lv {hero.level}</span>
       </header>
 
@@ -86,10 +86,11 @@ export function HeroCard({
         <StaminaBar current={hero.stamina} max={hero.maxStamina} />
       </div>
 
+      <div className='hero-card__available-points'>
+        Available Points <strong>{hero.unspentLevelPoints}</strong>
+      </div>
+
       <div className='hero-card__props' onClick={(e) => e.stopPropagation()}>
-        <div className='hero-card__available-points'>
-          Available Points <strong>{hero.unspentLevelPoints}</strong>
-        </div>
         {propDefs.map((def) => (
           <PropSpendBar
             key={def.key}

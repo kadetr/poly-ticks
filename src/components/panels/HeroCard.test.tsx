@@ -29,15 +29,16 @@ const baseProps = {
 };
 
 describe('HeroCard', () => {
-  it('always shows full details — header row (name, role, status, level), bars, props and actions regardless of selected state', () => {
+  it('always shows full details — header row (name, role, status/loss-status, level), bars, props and actions regardless of selected state', () => {
     render(
       <HeroCard {...baseProps} selected={false} lossStatusLabel='Tired' />,
     );
     expect(screen.getByText(hero1.name)).toBeInTheDocument();
     expect(screen.getByText(hero1.role)).toBeInTheDocument();
-    expect(screen.getByText(hero1.status)).toBeInTheDocument();
-    expect(screen.getByText(`Lv ${hero1.level}`)).toBeInTheDocument();
+    // loss-status replaces status in the header when present
+    expect(screen.queryByText(hero1.status)).not.toBeInTheDocument();
     expect(screen.getByText('Tired')).toBeInTheDocument();
+    expect(screen.getByText(`Lv ${hero1.level}`)).toBeInTheDocument();
     expect(
       screen.getByTitle(`stamina ${hero1.stamina}/${hero1.maxStamina}`),
     ).toBeInTheDocument();

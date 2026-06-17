@@ -11,11 +11,10 @@
   box-sizing: border-box;
 }
 
-/* Row 2: all hero cards side-by-side — fixed width matches row 3:
-   event-panel(260) + gap(16) + map(16×40=640) = 916px */
+/* Row 2: hero cards at 1.2× row-3 width */
 .app__hero-row {
   display: flex;
-  width: 916px;
+  width: 1100px;
 }
 
 /* Row 3: event panel + map */
