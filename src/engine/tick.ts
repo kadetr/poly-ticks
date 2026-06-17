@@ -132,12 +132,6 @@ export function chargeArrivalStamina(
         entities[id] = { ...after, stamina: Math.max(0, after.stamina - cost) };
       }
     }
-    // Home arrival: returning → resting — trigger pendingRefill if armed.
-    if (before?.status === 'returning' && after.status === 'resting' && after.pendingRefill) {
-      entities ??= { ...state.heroes.entities };
-      const current = entities[id] ?? after;
-      entities[id] = { ...current, stamina: current.maxStamina, pendingRefill: false };
-    }
   }
   if (!entities) return state; // no arrivals this tick — unchanged
   return { ...state, heroes: { ...state.heroes, entities } };

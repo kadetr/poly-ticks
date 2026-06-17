@@ -12,7 +12,7 @@ const SKILL_NAMES: Record<BasicSkillKind, string> = {
 };
 
 const SKILL_DESCRIPTIONS: Record<BasicSkillKind, string> = {
-  refill: 'Stamina will be fully refilled on next home return.',
+  refill: 'One-time stamina rescue — fires immediately if depleted, otherwise saves for the next depletion.',
   cleanUp: 'The next loss status will be blocked.',
 };
 

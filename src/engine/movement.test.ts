@@ -25,9 +25,14 @@ function hero(overrides: Partial<Hero>): Hero {
     tileId: 0,
     path: [],
     assignedEventId: null,
+    returningHome: false,
     restTicksRemaining: 0,
     exhaustedTicksRemaining: 0,
     skills: [],
+    pendingRefill: false,
+    lossStatusShield: false,
+    winnerMode: null,
+    cloneActive: false,
     ...overrides,
   };
 }
@@ -137,6 +142,50 @@ describe('tickHero — rest', () => {
     expect(h.status).toBe('idle');
     expect(h.restTicksRemaining).toBe(0);
     expect(h.stamina).toBe(12);
+  });
+});
+
+describe('tickHero — pendingRefill (refill skill)', () => {
+  it('stamina hits 0 mid-path: refill fires instead of exhaustion, flag cleared', () => {
+    // speed=4, stamina=2 → moves 2 tiles (stamina hits 0), path still has tiles remaining
+    const h = tickHero(
+      CONFIG,
+      hero({ status: 'travelling', speed: 4, stamina: 2, maxStamina: 12, path: path(6), pendingRefill: true }),
+    );
+    expect(h.status).toBe('travelling'); // no exhaustion
+    expect(h.stamina).toBe(12); // refilled to max
+    expect(h.pendingRefill).toBe(false); // consumed
+    expect(h.tileId).toBe(2); // moved 2 tiles before depletion
+  });
+
+  it('stamina already 0 at tick start: refill fires, hero uses full speed budget', () => {
+    // stamina=0 before any movement — refill intercepts, then moves normally
+    const h = tickHero(
+      CONFIG,
+      hero({ status: 'travelling', speed: 4, stamina: 0, maxStamina: 8, path: path(10), pendingRefill: true }),
+    );
+    expect(h.status).toBe('travelling');
+    expect(h.pendingRefill).toBe(false);
+    expect(h.stamina).toBe(4); // 8 - 4 tiles moved (speed=4)
+  });
+
+  it('without pendingRefill: stamina 0 still causes exhaustion', () => {
+    const h = tickHero(
+      CONFIG,
+      hero({ status: 'travelling', speed: 4, stamina: 2, path: path(6), pendingRefill: false }),
+    );
+    expect(h.status).toBe('exhausted');
+    expect(h.stamina).toBe(0);
+  });
+
+  it('also fires for returning heroes (going home)', () => {
+    const h = tickHero(
+      CONFIG,
+      hero({ status: 'returning', speed: 4, stamina: 2, maxStamina: 10, path: path(6), pendingRefill: true }),
+    );
+    expect(h.status).toBe('returning');
+    expect(h.stamina).toBe(10);
+    expect(h.pendingRefill).toBe(false);
   });
 });
 

@@ -164,35 +164,6 @@ describe('chargeArrivalStamina', () => {
     expect(next).toBe(state); // no arrivals — same reference, untouched
   });
 
-  it('triggers pendingRefill on returning→resting transition: stamina refilled to max, flag cleared', () => {
-    const maxStamina = 20;
-    const before = withHero(baseState, HERO_A, {
-      status: 'returning',
-      stamina: 3, // low stamina
-      maxStamina,
-      pendingRefill: true,
-    });
-    const after = withHero(before, HERO_A, {
-      status: 'resting', // transition happened in advanceHeroes
-    });
-    const next = chargeArrivalStamina(after, before.heroes);
-
-    const hero = next.heroes.entities[HERO_A];
-    expect(hero.stamina).toBe(maxStamina); // fully refilled
-    expect(hero.pendingRefill).toBe(false); // flag consumed
-  });
-
-  it('does not refill when pendingRefill is false on home arrival', () => {
-    const before = withHero(baseState, HERO_A, {
-      status: 'returning',
-      stamina: 3,
-      maxStamina: 20,
-      pendingRefill: false,
-    });
-    const after = withHero(before, HERO_A, { status: 'resting' });
-    const next = chargeArrivalStamina(after, before.heroes);
-    expect(next.heroes.entities[HERO_A].stamina).toBe(3); // unchanged
-  });
 });
 
 describe('advanceEventWork', () => {

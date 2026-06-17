@@ -82,7 +82,11 @@ export function awardXpAndLevelUp(
 
     if (level === config.skills.refillLevel && !skills.some((s) => s.kind === 'refill')) {
       skills = [...skills, { kind: 'refill', acquiredTick: tick }];
-      pendingRefill = true;
+      if (stamina === 0) {
+        stamina = maxStamina; // already depleted — fire immediately
+      } else {
+        pendingRefill = true; // save for next depletion
+      }
     }
     if (level === config.skills.cleanUpLevel && !skills.some((s) => s.kind === 'cleanUp')) {
       skills = [...skills, { kind: 'cleanUp', acquiredTick: tick }];
