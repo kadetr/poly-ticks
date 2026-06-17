@@ -74,11 +74,13 @@ export function EventPanel({
     );
   }
 
+  const effectiveSelectedSlotId = selectedSlotId ?? visibleEvents[0]?.slotId;
+
   return (
     <section className='event-panel' data-testid='event-panel'>
       {visibleEvents.map(
         ({ slotId, event, occupancy, difficultyLabel, colorVariant }) => {
-          const expanded = slotId === selectedSlotId;
+          const expanded = slotId === effectiveSelectedSlotId;
           return (
             <article
               key={slotId}

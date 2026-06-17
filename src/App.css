@@ -6,23 +6,25 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 24px;
+  gap: 8px;
+  padding: 16px 24px;
   box-sizing: border-box;
 }
+
+/* Row 2: all hero cards side-by-side — fixed width matches row 3:
+   event-panel(260) + gap(16) + map(16×40=640) = 916px */
+.app__hero-row {
+  display: flex;
+  width: 916px;
+}
+
+/* Row 3: event panel + map */
 .app__main {
   display: flex;
   gap: 16px;
-  align-items: stretch;
+  align-items: flex-start;
 }
 .app__event-panel {
   width: 260px;
   flex-shrink: 0;
-}
-.app__hero-panel {
-  width: 260px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
 }

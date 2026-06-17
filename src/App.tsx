@@ -72,6 +72,10 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game]);
 
+  const VARIANT_ORDER: Record<EventColorVariant, number> = {
+    active: 0, travelling: 1, working: 2, lost: 3, won: 4,
+  };
+
   const visibleEvents = useMemo<VisibleEventEntry[]>(() => {
     return map.slots
       .map((slot) => {
@@ -86,7 +90,8 @@ export default function App() {
         else colorVariant = 'active';
         return { slotId: slot.id, event, occupancy: display.occupancy, difficultyLabel: display.difficultyLabel, colorVariant };
       })
-      .filter((e): e is VisibleEventEntry => e !== null);
+      .filter((e): e is VisibleEventEntry => e !== null)
+      .sort((a, b) => VARIANT_ORDER[a.colorVariant] - VARIANT_ORDER[b.colorVariant]);
   }, [slotDisplays, map.slots, heroesState]);
 
   const selectedDisplay = ui.selectedSlotId !== null ? slotDisplays[ui.selectedSlotId] : undefined;
@@ -187,6 +192,22 @@ export default function App() {
         onEndTurn={() => dispatch(endTurn())}
       />
 
+      <div className="app__hero-row">
+        <HeroPanel
+          heroes={heroes}
+          selectedHeroId={ui.selectedHeroId}
+          selectedEventHasOpenSlot={selectedEventHasOpenSlot}
+          isHeroAtBase={isHeroAtBase}
+          lossStatusLabels={lossStatusLabels}
+          propDefs={propDefs}
+          onSelectHero={onSelectHero}
+          onAssign={onAssign}
+          onSendHome={onSendHome}
+          onCancelSendHome={onCancelSendHome}
+          onSpendLevelPoint={onSpendLevelPoint}
+        />
+      </div>
+
       <main className="app__main">
         <aside className="app__event-panel">
           <EventPanel
@@ -198,7 +219,7 @@ export default function App() {
             lossStatusEntries={lossStatusEntries}
             propDefs={propDefs}
             combinedEffectiveProps={combinedEffectiveProps}
-            onSelectEvent={(slotId) => dispatch(selectSlot(slotId))}
+            onSelectEvent={(slotId) => dispatch(selectSlot(slotId === ui.selectedSlotId ? null : slotId))}
             onAssign={onAssign}
             onUnassign={onUnassign}
             onSendHome={onSendHome}
@@ -218,26 +239,11 @@ export default function App() {
             hoveredTileId: ui.hoveredTileId,
           }}
           slotDisplays={slotDisplays}
-          onSlotClick={(id) => dispatch(selectSlot(id))}
+          onSlotClick={(id) => dispatch(selectSlot(id === ui.selectedSlotId ? null : id))}
           onHeroClick={onSelectHero}
           onTileHover={(id) => dispatch(hoverTile(id))}
         />
 
-        <aside className="app__hero-panel">
-          <HeroPanel
-            heroes={heroes}
-            selectedHeroId={ui.selectedHeroId}
-            selectedEventHasOpenSlot={selectedEventHasOpenSlot}
-            isHeroAtBase={isHeroAtBase}
-            lossStatusLabels={lossStatusLabels}
-            propDefs={propDefs}
-            onSelectHero={onSelectHero}
-            onAssign={onAssign}
-            onSendHome={onSendHome}
-            onCancelSendHome={onCancelSendHome}
-            onSpendLevelPoint={onSpendLevelPoint}
-          />
-        </aside>
       </main>
     </div>
   );
