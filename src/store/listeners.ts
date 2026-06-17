@@ -25,7 +25,7 @@ const startAppListening = listenerMiddleware.startListening.withTypes<
 
 startAppListening({
   actionCreator: gameActionApplied,
-  effect: async (action, _api) => {
+  effect: async (action, api) => {
     for (const ev of action.payload.events) {
       switch (ev.type) {
         case 'hero_skill_unlocked':
