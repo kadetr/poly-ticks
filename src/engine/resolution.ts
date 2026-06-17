@@ -71,6 +71,7 @@ export function awardXpAndLevelUp(
   let skills: AcquiredSkill[] = hero.skills;
   let pendingRefill = hero.pendingRefill;
   let lossStatusShield = hero.lossStatusShield;
+  let lossStatus = hero.lossStatus;
 
   while (xp >= xpToNextLevel && level < maxLevel) {
     xp -= xpToNextLevel;
@@ -90,7 +91,11 @@ export function awardXpAndLevelUp(
     }
     if (level === config.skills.cleanUpLevel && !skills.some((s) => s.kind === 'cleanUp')) {
       skills = [...skills, { kind: 'cleanUp', acquiredTick: tick }];
-      lossStatusShield = true;
+      if (lossStatus.key !== 'none') {
+        lossStatus = { key: 'none', ticksRemaining: 0 }; // clear existing lossStatus immediately
+      } else {
+        lossStatusShield = true; // arm shield for next lossStatus
+      }
     }
   }
 
@@ -102,6 +107,7 @@ export function awardXpAndLevelUp(
     unspentLevelPoints,
     maxStamina,
     stamina,
+    lossStatus,
     skills,
     pendingRefill,
     lossStatusShield,

@@ -151,21 +151,37 @@ describe('awardXpAndLevelUp', () => {
     expect(h.lossStatusShield).toBe(false); // cleanUp not yet reached
   });
 
-  it('auto-grants cleanUp skill and sets lossStatusShield on reaching cleanUpLevel', () => {
+  it('auto-grants cleanUp and arms shield when no lossStatus at acquisition', () => {
     const cleanUpLevel = CONFIG.skills.cleanUpLevel; // 10
     const hero: Hero = {
       ...baseState.heroes.entities[HERO_A],
       level: cleanUpLevel - 1,
       xp: 0,
       xpToNextLevel: (cleanUpLevel - 1) * CONFIG.progression.xpPerLevel,
-      // already has refill from level 5
       skills: [{ kind: 'refill', acquiredTick: 5 }],
+      lossStatus: { key: 'none', ticksRemaining: 0 },
     };
     const h = awardXpAndLevelUp(CONFIG, hero, hero.xpToNextLevel, 99);
     expect(h.level).toBe(cleanUpLevel);
-    const cleanUp = h.skills.find((s) => s.kind === 'cleanUp');
-    expect(cleanUp).toEqual({ kind: 'cleanUp', acquiredTick: 99 });
+    expect(h.skills.find((s) => s.kind === 'cleanUp')).toEqual({ kind: 'cleanUp', acquiredTick: 99 });
     expect(h.lossStatusShield).toBe(true);
+    expect(h.lossStatus).toEqual({ key: 'none', ticksRemaining: 0 });
+  });
+
+  it('auto-grants cleanUp and clears existing lossStatus immediately at acquisition', () => {
+    const cleanUpLevel = CONFIG.skills.cleanUpLevel;
+    const hero: Hero = {
+      ...baseState.heroes.entities[HERO_A],
+      level: cleanUpLevel - 1,
+      xp: 0,
+      xpToNextLevel: (cleanUpLevel - 1) * CONFIG.progression.xpPerLevel,
+      skills: [{ kind: 'refill', acquiredTick: 5 }],
+      lossStatus: { key: 'exposed', ticksRemaining: 2 }, // pre-existing status
+    };
+    const h = awardXpAndLevelUp(CONFIG, hero, hero.xpToNextLevel, 99);
+    expect(h.skills.find((s) => s.kind === 'cleanUp')).toBeDefined();
+    expect(h.lossStatus).toEqual({ key: 'none', ticksRemaining: 0 }); // cleared
+    expect(h.lossStatusShield).toBe(false); // shield NOT armed (status was cleared, not blocked)
   });
 
   it('does not grant refill twice if hero already has it (guard)', () => {
