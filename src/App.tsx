@@ -192,22 +192,6 @@ export default function App() {
         onEndTurn={() => dispatch(endTurn())}
       />
 
-      <div className="app__hero-row">
-        <HeroPanel
-          heroes={heroes}
-          selectedHeroId={ui.selectedHeroId}
-          selectedEventHasOpenSlot={selectedEventHasOpenSlot}
-          isHeroAtBase={isHeroAtBase}
-          lossStatusLabels={lossStatusLabels}
-          propDefs={propDefs}
-          onSelectHero={onSelectHero}
-          onAssign={onAssign}
-          onSendHome={onSendHome}
-          onCancelSendHome={onCancelSendHome}
-          onSpendLevelPoint={onSpendLevelPoint}
-        />
-      </div>
-
       <main className="app__main">
         <aside className="app__event-panel">
           <EventPanel
@@ -243,6 +227,22 @@ export default function App() {
           onHeroClick={onSelectHero}
           onTileHover={(id) => dispatch(hoverTile(id))}
         />
+
+        <aside className="app__hero-panel">
+          <HeroPanel
+            heroes={heroes}
+            selectedHeroId={ui.selectedHeroId}
+            selectedEventHasOpenSlot={selectedEventHasOpenSlot}
+            isHeroAtBase={isHeroAtBase}
+            lossStatusLabels={lossStatusLabels}
+            propDefs={propDefs}
+            onSelectHero={onSelectHero}
+            onAssign={onAssign}
+            onSendHome={onSendHome}
+            onCancelSendHome={onCancelSendHome}
+            onSpendLevelPoint={onSpendLevelPoint}
+          />
+        </aside>
 
       </main>
     </div>

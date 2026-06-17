@@ -11,13 +11,7 @@
   box-sizing: border-box;
 }
 
-/* Row 2: hero cards at 1.2× row-3 width */
-.app__hero-row {
-  display: flex;
-  width: 1100px;
-}
-
-/* Row 3: event panel + map */
+/* Row 2: event panel + map + hero panel */
 .app__main {
   display: flex;
   gap: 16px;
@@ -26,4 +20,11 @@
 .app__event-panel {
   width: 260px;
   flex-shrink: 0;
+}
+.app__hero-panel {
+  width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }

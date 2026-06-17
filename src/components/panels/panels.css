@@ -331,9 +331,8 @@
 
 .hero-panel {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   gap: 8px;
-  width: 100%;
 }
 
 .hero-card {
@@ -346,8 +345,6 @@
   flex-direction: column;
   gap: 6px;
   cursor: pointer;
-  flex: 1;
-  min-width: 0;
 }
 .hero-card--selected {
   box-shadow: 0 0 0 2px var(--color-selected);
