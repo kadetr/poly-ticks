@@ -400,16 +400,6 @@
 /* prevent grid-cell blowout — grid children default to min-width: auto */
 .hero-card__props .prop-spend-row {
   min-width: 0;
-  overflow: hidden;
-}
-/* tighten label so the bar gets usable space in the narrow column */
-.hero-card__props .prop-spend-row__label {
-  min-width: 0;
-  width: 68px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex-shrink: 0;
 }
 .hero-card__actions {
   display: flex;

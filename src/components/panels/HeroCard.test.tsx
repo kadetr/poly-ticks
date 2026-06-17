@@ -103,10 +103,9 @@ describe('HeroCard', () => {
   it("renders a PropSpendBar row per propDef with the hero's current value", () => {
     render(<HeroCard {...baseProps} />);
     for (const def of propDefs) {
-      expect(screen.getByText(def.label)).toBeInTheDocument();
-      expect(
-        screen.getByTitle(`${def.label} ${hero1.props[def.key]}/${def.max}`),
-      ).toBeInTheDocument();
+      // label + value/max are combined inside the bar: "Influence 20/80"
+      expect(screen.getByTitle(`${def.label} ${hero1.props[def.key]}/${def.max}`)).toBeInTheDocument();
+      expect(screen.getByText(def.label, { exact: false })).toBeInTheDocument();
     }
   });
 
