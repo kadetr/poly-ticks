@@ -225,7 +225,7 @@ describe('label resolution - graceful fallback to raw key', () => {
 
   it('lossStatusLabel - null for none, label for known, raw key for unknown', () => {
     expect(lossStatusLabel(CONFIG, 'none')).toBeNull();
-    expect(lossStatusLabel(CONFIG, 'tired')).toBe('Tired');
+    expect(lossStatusLabel(CONFIG, 'depressed')).toBe('Depressed');
     expect(lossStatusLabel(CONFIG, 'totally-unknown')).toBe('totally-unknown');
   });
 

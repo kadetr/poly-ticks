@@ -68,7 +68,7 @@ function advanceTravel(config: GameConfig, hero: Hero): Hero {
   if (newStamina === 0) {
     // Stamina hit 0 mid-path — fire pendingRefill if armed, else exhaust.
     if (hero.pendingRefill) {
-      return { ...hero, tileId: newTileId, path: remaining, stamina: hero.maxStamina, pendingRefill: false };
+      return advanceTravel(config, { ...hero, tileId: newTileId, path: remaining, stamina: hero.maxStamina, pendingRefill: false });
     }
     return {
       ...hero,

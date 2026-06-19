@@ -45,7 +45,7 @@ export const CONFIG: GameConfig = {
 
   lossStatuses: [
     { key: 'none', label: 'Healthy', restBonusTurns: 0 },
-    { key: 'tired', label: 'Tired', restBonusTurns: 1 },
+    // { key: 'tired', label: 'Tired', restBonusTurns: 1 },
     { key: 'depressed', label: 'Depressed', restBonusTurns: 1 },
     { key: 'injured', label: 'Injured', restBonusTurns: 1 },
     {
@@ -71,9 +71,10 @@ export const CONFIG: GameConfig = {
   // else→0.8. Ascending by minEventsResolved.
   lossStatusGateTiers: [
     { minEventsResolved: 0, chance: 0 },
-    { minEventsResolved: 10, chance: 0.3 },
-    { minEventsResolved: 21, chance: 0.55 },
-    { minEventsResolved: 42, chance: 0.8 },
+    { minEventsResolved: 10, chance: 0.1 },
+    { minEventsResolved: 21, chance: 0.25 },
+    { minEventsResolved: 42, chance: 0.55 },
+    { minEventsResolved: 61, chance: 0.75 },
   ],
 
   // ascending by minCoverage
@@ -87,6 +88,7 @@ export const CONFIG: GameConfig = {
     {
       key: 'operator',
       label: 'Operator',
+      description: 'Field-hardened agent who charges headfirst into danger.',
       baseProps: {
         influence: 20,
         courage: 40,
@@ -99,6 +101,7 @@ export const CONFIG: GameConfig = {
     {
       key: 'talker',
       label: 'Talker',
+      description: 'Silver-tongued negotiator who wins hearts before battles begin.',
       baseProps: {
         influence: 40,
         courage: 20,
@@ -111,6 +114,7 @@ export const CONFIG: GameConfig = {
     {
       key: 'strategist',
       label: 'Strategist',
+      description: 'Cold analyst who reads every situation three moves ahead.',
       baseProps: {
         influence: 20,
         courage: 20,
@@ -123,6 +127,7 @@ export const CONFIG: GameConfig = {
     {
       key: 'broker',
       label: 'Broker',
+      description: 'Fast-moving fixer who knows where all the bodies are buried.',
       baseProps: {
         influence: 20,
         courage: 20,
@@ -290,18 +295,29 @@ export const CONFIG: GameConfig = {
     teamSkillLevel: 12,
 
     // Hero skill bounds
-    minSpeedUp: 1,   maxSpeedUp: 2,
-    minStaminaUp: 2, maxStaminaUp: 5,
-    minPropsUp: 2,   maxPropsUp: 5,
-    minPropXUp: 4,   maxPropXUp: 10,
-    minWinner: 2,    maxWinner: 4,
+    minSpeedUp: 1,
+    maxSpeedUp: 2,
+    minStaminaUp: 2,
+    maxStaminaUp: 5,
+    minPropsUp: 2,
+    maxPropsUp: 5,
+    minPropXUp: 4,
+    maxPropXUp: 10,
+    minWinner: 2,
+    maxWinner: 4,
 
     // Team skill bounds
-    minGoodAsNewPenalty: 1,   maxGoodAsNewPenalty: 3,
-    minHorsePowerStamina: 2,  maxHorsePowerStamina: 5,
-    minHorsePowerSpeed: 1,    maxHorsePowerSpeed: 2,
-    minHorsePowerPenalty: 1,  maxHorsePowerPenalty: 3,
-    minNearMiss: 1,           maxNearMiss: 2,
-    minTimeWarp: 2,           maxTimeWarp: 5,
+    minGoodAsNewPenalty: 1,
+    maxGoodAsNewPenalty: 3,
+    minHorsePowerStamina: 2,
+    maxHorsePowerStamina: 5,
+    minHorsePowerSpeed: 1,
+    maxHorsePowerSpeed: 2,
+    minHorsePowerPenalty: 1,
+    maxHorsePowerPenalty: 3,
+    minNearMiss: 1,
+    maxNearMiss: 2,
+    minTimeWarp: 2,
+    maxTimeWarp: 5,
   },
 };

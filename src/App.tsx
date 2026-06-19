@@ -32,9 +32,17 @@ import {
   slotTileIds,
   baseSlot,
 } from './engine';
-import type { Hero, HeroId, PropKey, SlotId } from './types';
+import type { Hero, HeroId, PropKey, SlotId, TileId } from './types';
 import './styles/tokens.css';
 import './App.css';
+
+const LOCATION_FLAVORS = [
+  'Visiting relatives',
+  'Getting married',
+  'Las Vegas',
+  'Gone fishing',
+  'Chasing butterflies',
+];
 
 export default function App() {
   const dispatch = useAppDispatch();
@@ -95,9 +103,12 @@ export default function App() {
       .sort((a, b) => VARIANT_ORDER[a.colorVariant] - VARIANT_ORDER[b.colorVariant]);
   }, [slotDisplays, map.slots, heroesState]);
 
-  const selectedDisplay = ui.selectedSlotId !== null ? slotDisplays[ui.selectedSlotId] : undefined;
+  // Default to the first visible event when nothing is explicitly selected.
+  const effectiveSelectedSlotId = ui.selectedSlotId ?? visibleEvents[0]?.slotId ?? null;
+
+  const selectedDisplay = effectiveSelectedSlotId !== null ? slotDisplays[effectiveSelectedSlotId] : undefined;
   const selectedOccupancy = selectedDisplay?.occupancy ?? { event: null, countdownKind: null, countdownTicks: null };
-  const selectedEvent = selectedOccupancy.event;
+  const selectedEvent = selectedOccupancy?.event ?? null;
 
   const assignedHeroes = selectedEvent
     ? selectedEvent.assignedHeroIds.map((id) => heroesState.entities[id]).filter((h): h is Hero => !!h)
@@ -128,16 +139,57 @@ export default function App() {
     return out;
   }, [selectedEvent, assignedHeroes, assignableHeroes]);
 
-  const selectedEventHasOpenSlot =
-    !!selectedEvent &&
-    (selectedEvent.status === 'active' || selectedEvent.status === 'in_progress') &&
-    selectedEvent.assignedHeroIds.length < selectedEvent.heroSlotsRequired;
-
   const baseTileIds = useMemo(() => new Set(slotTileIds(CONFIG.map, baseSlot(map))), [map]);
-  const isHeroAtBase = (heroId: HeroId) => {
-    const hero = heroesState.entities[heroId];
-    return !!hero && baseTileIds.has(hero.tileId);
-  };
+
+  const heroOStates = useMemo(() => {
+    const out: Record<HeroId, string> = {};
+    for (const h of heroes) {
+      if (['travelling', 'working', 'returning', 'resting'].includes(h.status)) out[h.id] = 'Busy';
+      else if (h.status === 'exhausted') out[h.id] = 'Tired';
+      else if (baseTileIds.has(h.tileId) && h.stamina === h.maxStamina && h.lossStatus.key === 'none') out[h.id] = 'Ready';
+      else out[h.id] = 'Idle';
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heroesState, baseTileIds]);
+
+  const heroLocationLabels = useMemo(() => {
+    const tileToEvent = new Map<TileId, string | null>();
+    for (const slot of map.slots) {
+      const event = slotDisplays[slot.id]?.occupancy.event ?? null;
+      for (const tid of slotTileIds(CONFIG.map, slot))
+        tileToEvent.set(tid, event ? event.title : null);
+    }
+    const out: Record<HeroId, string> = {};
+    for (let i = 0; i < heroes.length; i++) {
+      const h = heroes[i];
+      if (baseTileIds.has(h.tileId)) out[h.id] = 'Base';
+      else if (tileToEvent.has(h.tileId)) {
+        const name = tileToEvent.get(h.tileId);
+        out[h.id] = name ?? LOCATION_FLAVORS[i % LOCATION_FLAVORS.length];
+      } else {
+        out[h.id] = 'On the Road';
+      }
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heroesState, slotDisplays, map.slots, baseTileIds]);
+
+  const heroRoleLabels = useMemo(() => {
+    const roleMap = Object.fromEntries(CONFIG.roles.map(r => [r.key, r.label]));
+    const out: Record<HeroId, string> = {};
+    for (const h of heroes) out[h.id] = roleMap[h.role] ?? h.role;
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heroesState]);
+
+  const heroDescriptions = useMemo(() => {
+    const roleMap = Object.fromEntries(CONFIG.roles.map(r => [r.key, r.description]));
+    const out: Record<HeroId, string> = {};
+    for (const h of heroes) out[h.id] = roleMap[h.role] ?? '';
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heroesState]);
 
   const lossStatusLabels = useMemo(() => {
     const out: Record<HeroId, string | null> = {};
@@ -203,14 +255,14 @@ export default function App() {
         <aside className="app__event-panel">
           <EventPanel
             visibleEvents={visibleEvents}
-            selectedSlotId={ui.selectedSlotId}
+            selectedSlotId={effectiveSelectedSlotId}
             assignedHeroes={assignedHeroes}
             assignableHeroes={assignableHeroes}
             assignablePreviewDifficulty={assignablePreviewDifficulty}
             lossStatusEntries={lossStatusEntries}
             propDefs={propDefs}
             combinedEffectiveProps={combinedEffectiveProps}
-            onSelectEvent={(slotId) => dispatch(selectSlot(slotId === ui.selectedSlotId ? null : slotId))}
+            onSelectEvent={(slotId) => dispatch(selectSlot(slotId))}
             onAssign={onAssign}
             onUnassign={onUnassign}
             onSendHome={onSendHome}
@@ -225,12 +277,12 @@ export default function App() {
           geom={geom}
           propDefs={propDefs}
           selection={{
-            slotId: ui.selectedSlotId,
+            slotId: effectiveSelectedSlotId,
             heroId: ui.selectedHeroId,
             hoveredTileId: ui.hoveredTileId,
           }}
           slotDisplays={slotDisplays}
-          onSlotClick={(id) => dispatch(selectSlot(id === ui.selectedSlotId ? null : id))}
+          onSlotClick={(id) => dispatch(selectSlot(id))}
           onHeroClick={onSelectHero}
           onTileHover={(id) => dispatch(hoverTile(id))}
         />
@@ -239,14 +291,13 @@ export default function App() {
           <HeroPanel
             heroes={heroes}
             selectedHeroId={ui.selectedHeroId}
-            selectedEventHasOpenSlot={selectedEventHasOpenSlot}
-            isHeroAtBase={isHeroAtBase}
+            heroOStates={heroOStates}
+            heroLocationLabels={heroLocationLabels}
+            heroRoleLabels={heroRoleLabels}
+            heroDescriptions={heroDescriptions}
             lossStatusLabels={lossStatusLabels}
             propDefs={propDefs}
             onSelectHero={onSelectHero}
-            onAssign={onAssign}
-            onSendHome={onSendHome}
-            onCancelSendHome={onCancelSendHome}
             onSpendLevelPoint={onSpendLevelPoint}
           />
         </aside>

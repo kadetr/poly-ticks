@@ -1,11 +1,6 @@
 // =============================================================================
-// components/panels/HeroPanel.tsx — list of HeroCards.
-//
-// Container passes whole-roster data; per-hero enablement is derived here
-// from already-resolved flags (not re-deriving engine logic, just simple
-// boolean combination):
-//   canAssign   = hero.status === 'idle' && selectedEventHasOpenSlot
-//   canSendHome = hero.status === 'idle' && !isHeroAtBase(hero.id)
+// components/panels/HeroPanel.tsx — list of HeroCards (display only).
+// Hero actions (assign/unassign/go base) are managed in EventPanel.
 // =============================================================================
 
 import type { Hero, HeroId, PropKey } from '../../types';
@@ -15,28 +10,26 @@ import { HeroCard } from './HeroCard';
 export interface HeroPanelProps {
   heroes: Hero[];
   selectedHeroId: HeroId | null;
-  selectedEventHasOpenSlot: boolean;
-  isHeroAtBase: (heroId: HeroId) => boolean;
+  heroOStates: Record<HeroId, string>;
+  heroLocationLabels: Record<HeroId, string>;
+  heroRoleLabels: Record<HeroId, string>;
+  heroDescriptions: Record<HeroId, string>;
   lossStatusLabels: Record<HeroId, string | null>;
   propDefs: RadarAxisDef[];
   onSelectHero: (heroId: HeroId) => void;
-  onAssign: (heroId: HeroId) => void;
-  onSendHome: (heroId: HeroId) => void;
-  onCancelSendHome: (heroId: HeroId) => void;
   onSpendLevelPoint: (heroId: HeroId, propKey: PropKey) => void;
 }
 
 export function HeroPanel({
   heroes,
   selectedHeroId,
-  selectedEventHasOpenSlot,
-  isHeroAtBase,
+  heroOStates,
+  heroLocationLabels,
+  heroRoleLabels,
+  heroDescriptions,
   lossStatusLabels,
   propDefs,
   onSelectHero,
-  onAssign,
-  onSendHome,
-  onCancelSendHome,
   onSpendLevelPoint,
 }: HeroPanelProps) {
   return (
@@ -46,14 +39,13 @@ export function HeroPanel({
           key={hero.id}
           hero={hero}
           selected={selectedHeroId === hero.id}
-          canAssign={hero.status === 'idle' && selectedEventHasOpenSlot}
-          canSendHome={hero.status === 'idle' && !isHeroAtBase(hero.id) && hero.assignedEventId === null && !hero.returningHome}
+          oState={heroOStates[hero.id] ?? 'Idle'}
+          locationLabel={heroLocationLabels[hero.id] ?? ''}
+          roleLabel={heroRoleLabels[hero.id] ?? hero.role}
+          description={heroDescriptions[hero.id] ?? ''}
           lossStatusLabel={lossStatusLabels[hero.id] ?? null}
           propDefs={propDefs}
           onSelect={onSelectHero}
-          onAssign={onAssign}
-          onSendHome={onSendHome}
-          onCancelSendHome={onCancelSendHome}
           onSpendLevelPoint={onSpendLevelPoint}
         />
       ))}

@@ -146,16 +146,16 @@ describe('tickHero — rest', () => {
 });
 
 describe('tickHero — pendingRefill (refill skill)', () => {
-  it('stamina hits 0 mid-path: refill fires instead of exhaustion, flag cleared', () => {
-    // speed=4, stamina=2 → moves 2 tiles (stamina hits 0), path still has tiles remaining
+  it('stamina hits 0 mid-path: refill fires and hero continues with full speed budget', () => {
+    // speed=4, stamina=2 → moves 2 tiles (stamina hits 0), refill fires, continues 4 more → arrives (path=6)
     const h = tickHero(
       CONFIG,
       hero({ status: 'travelling', speed: 4, stamina: 2, maxStamina: 12, path: path(6), pendingRefill: true }),
     );
-    expect(h.status).toBe('travelling'); // no exhaustion
-    expect(h.stamina).toBe(12); // refilled to max
+    expect(h.status).toBe('working'); // arrived at event (path exhausted)
     expect(h.pendingRefill).toBe(false); // consumed
-    expect(h.tileId).toBe(2); // moved 2 tiles before depletion
+    expect(h.tileId).toBe(6); // 2 tiles before refill + 4 tiles after (speed=4)
+    expect(h.stamina).toBe(8); // 12 - 4 tiles moved after refill
   });
 
   it('stamina already 0 at tick start: refill fires, hero uses full speed budget', () => {
@@ -178,14 +178,15 @@ describe('tickHero — pendingRefill (refill skill)', () => {
     expect(h.stamina).toBe(0);
   });
 
-  it('also fires for returning heroes (going home)', () => {
+  it('also fires for returning heroes (going home), continues and arrives', () => {
+    // speed=4, stamina=2 → moves 2 tiles, stamina hits 0, refill fires, continues 4 more → arrives (path=6 → resting)
     const h = tickHero(
       CONFIG,
       hero({ status: 'returning', speed: 4, stamina: 2, maxStamina: 10, path: path(6), pendingRefill: true }),
     );
-    expect(h.status).toBe('returning');
-    expect(h.stamina).toBe(10);
-    expect(h.pendingRefill).toBe(false);
+    expect(h.status).toBe('resting'); // arrived home
+    expect(h.pendingRefill).toBe(false); // consumed
+    expect(h.stamina).toBe(6); // 10 - 4 tiles after refill
   });
 });
 

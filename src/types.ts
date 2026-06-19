@@ -88,6 +88,7 @@ export interface DifficultyDefinition {
 export interface RoleDefinition {
   key: HeroRole;
   label: string;
+  description: string;
   baseProps: HeroProps; // starting prop vector
   baseSpeed: number; // cells per turn
   baseStamina: number;
@@ -133,8 +134,8 @@ export interface LevelTier<T> {
 export interface GenerationTierConfig {
   key: EventDifficulty;
   taskCount: [number, number];
-  reqRange: [number, number];       // task-axis requirements (high — these are the "hot" axes)
-  baselineReq: number;              // fallback floor for non-task axes (unused if baselineReqRange set)
+  reqRange: [number, number]; // task-axis requirements (high — these are the "hot" axes)
+  baselineReq: number; // fallback floor for non-task axes (unused if baselineReqRange set)
   baselineReqRange?: [number, number]; // if provided, non-task axes draw a random value in this range
   staminaCostRange: [number, number];
   ticksRequiredRange: [number, number];
@@ -176,25 +177,36 @@ export interface RestConfig {
 
 export interface SkillsConfig {
   // Level thresholds — defined in config so they can be tuned without code changes
-  refillLevel: number;       // basic: refill auto-granted at this level
-  cleanUpLevel: number;      // basic: cleanUp auto-granted at this level
-  heroSkillLevel: number;    // hero: skill choice offered at this level
-  teamSkillLevel: number;    // team: skill choice offered at this level
+  refillLevel: number; // basic: refill auto-granted at this level
+  cleanUpLevel: number; // basic: cleanUp auto-granted at this level
+  heroSkillLevel: number; // hero: skill choice offered at this level
+  teamSkillLevel: number; // team: skill choice offered at this level
 
   // Hero skill bounds — draw range at acquisition; delta stored on AcquiredSkill
-  minSpeedUp: number;   maxSpeedUp: number;
-  minStaminaUp: number; maxStaminaUp: number;
-  minPropsUp: number;   maxPropsUp: number;
-  minPropXUp: number;   maxPropXUp: number;
-  minWinner: number;    maxWinner: number;   // eventsGranted range
+  minSpeedUp: number;
+  maxSpeedUp: number;
+  minStaminaUp: number;
+  maxStaminaUp: number;
+  minPropsUp: number;
+  maxPropsUp: number;
+  minPropXUp: number;
+  maxPropXUp: number;
+  minWinner: number;
+  maxWinner: number; // eventsGranted range
 
   // Team skill bounds
-  minGoodAsNewPenalty: number;  maxGoodAsNewPenalty: number;
-  minHorsePowerStamina: number; maxHorsePowerStamina: number;
-  minHorsePowerSpeed: number;   maxHorsePowerSpeed: number;
-  minHorsePowerPenalty: number; maxHorsePowerPenalty: number;
-  minNearMiss: number;          maxNearMiss: number;
-  minTimeWarp: number;          maxTimeWarp: number;
+  minGoodAsNewPenalty: number;
+  maxGoodAsNewPenalty: number;
+  minHorsePowerStamina: number;
+  maxHorsePowerStamina: number;
+  minHorsePowerSpeed: number;
+  maxHorsePowerSpeed: number;
+  minHorsePowerPenalty: number;
+  maxHorsePowerPenalty: number;
+  minNearMiss: number;
+  maxNearMiss: number;
+  minTimeWarp: number;
+  maxTimeWarp: number;
 }
 
 // Gate on whether a LOSS applies a lossStatus at all (separate from WHICH
@@ -219,7 +231,7 @@ export interface ProgressionConfig {
 export interface GameConfig {
   heroCount: number;
   maxMissedEvents: number; // e.g. 10 → game over
-  maxSkillCount: number;   // safety cap: implicitly 4 (2 basics + 1 hero + 1 team)
+  maxSkillCount: number; // safety cap: implicitly 4 (2 basics + 1 hero + 1 team)
 
   props: PropDefinition[]; // ORDERED — defines radar chart axes
   lossStatuses: LossStatusDefinition[];
@@ -253,8 +265,8 @@ export interface ContentPools {
   eventTitles: string[];
   taskTemplates: TaskTemplate[];
   heroNames: string[];
-  heroSkillPool: SkillEntry[];   // 8 entries: speedUp, staminaUp, propsUp, propXUp×4, winner
-  teamSkillPool: SkillEntry[];   // 6 entries: goodAsNew, horsePower, radarSight, nearMiss, timeWarp, clone
+  heroSkillPool: SkillEntry[]; // 8 entries: speedUp, staminaUp, propsUp, propXUp×4, winner
+  teamSkillPool: SkillEntry[]; // 6 entries: goodAsNew, horsePower, radarSight, nearMiss, timeWarp, clone
 }
 
 // -----------------------------------------------------------------------------
@@ -317,10 +329,19 @@ export interface HeroLossStatus {
 // -----------------------------------------------------------------------------
 
 export type BasicSkillKind = 'refill' | 'cleanUp';
-export type HeroSkillKind = 'speedUp' | 'staminaUp' | 'propsUp' | 'propXUp' | 'winner';
+export type HeroSkillKind =
+  | 'speedUp'
+  | 'staminaUp'
+  | 'propsUp'
+  | 'propXUp'
+  | 'winner';
 export type TeamSkillKind =
-  | 'goodAsNew' | 'horsePower' | 'radarSight'
-  | 'nearMiss' | 'timeWarp' | 'clone';
+  | 'goodAsNew'
+  | 'horsePower'
+  | 'radarSight'
+  | 'nearMiss'
+  | 'timeWarp'
+  | 'clone';
 export type SkillKind = BasicSkillKind | HeroSkillKind | TeamSkillKind;
 
 // Static pool descriptor — name/description for UI display.
@@ -336,21 +357,27 @@ export interface SkillEntry {
 // on the entry for auditability and replay (never re-rolled from config bounds).
 export type AcquiredSkill =
   // Basic — auto-granted at level threshold
-  | { kind: 'refill';     acquiredTick: number }
-  | { kind: 'cleanUp';    acquiredTick: number }
+  | { kind: 'refill'; acquiredTick: number }
+  | { kind: 'cleanUp'; acquiredTick: number }
   // Hero — chosen from pool at heroSkillLevel
-  | { kind: 'speedUp';    acquiredTick: number; delta: number }
-  | { kind: 'staminaUp';  acquiredTick: number; delta: number }
-  | { kind: 'propsUp';    acquiredTick: number; delta: number }
-  | { kind: 'propXUp';    acquiredTick: number; propKey: PropKey; delta: number }
-  | { kind: 'winner';     acquiredTick: number; eventsGranted: number }
+  | { kind: 'speedUp'; acquiredTick: number; delta: number }
+  | { kind: 'staminaUp'; acquiredTick: number; delta: number }
+  | { kind: 'propsUp'; acquiredTick: number; delta: number }
+  | { kind: 'propXUp'; acquiredTick: number; propKey: PropKey; delta: number }
+  | { kind: 'winner'; acquiredTick: number; eventsGranted: number }
   // Team — chosen from pool at teamSkillLevel; removed from pool after selection
-  | { kind: 'goodAsNew';  acquiredTick: number; propPenalty: number }
-  | { kind: 'horsePower'; acquiredTick: number; staminaDelta: number; speedDelta: number; propPenalty: number }
+  | { kind: 'goodAsNew'; acquiredTick: number; propPenalty: number }
+  | {
+      kind: 'horsePower';
+      acquiredTick: number;
+      staminaDelta: number;
+      speedDelta: number;
+      propPenalty: number;
+    }
   | { kind: 'radarSight'; acquiredTick: number }
-  | { kind: 'nearMiss';   acquiredTick: number; delta: number }
-  | { kind: 'timeWarp';   acquiredTick: number; delta: number }
-  | { kind: 'clone';      acquiredTick: number }
+  | { kind: 'nearMiss'; acquiredTick: number; delta: number }
+  | { kind: 'timeWarp'; acquiredTick: number; delta: number }
+  | { kind: 'clone'; acquiredTick: number };
 
 export interface Hero {
   id: HeroId;
@@ -389,10 +416,10 @@ export interface Hero {
 
   // Skills — acquired over the hero's lifetime (max maxSkillCount)
   skills: AcquiredSkill[];
-  pendingRefill: boolean;                          // refill armed, fires on next stamina depletion
-  lossStatusShield: boolean;                       // cleanUp armed, blocks next lossStatus application
-  winnerMode: { eventsRemaining: number } | null;  // active winner streak countdown
-  cloneActive: boolean;                            // hero counts as 2 slots in a 2-hero event
+  pendingRefill: boolean; // refill armed, fires on next stamina depletion
+  lossStatusShield: boolean; // cleanUp armed, blocks next lossStatus application
+  winnerMode: { eventsRemaining: number } | null; // active winner streak countdown
+  cloneActive: boolean; // hero counts as 2 slots in a 2-hero event
 }
 
 // -----------------------------------------------------------------------------
@@ -487,7 +514,7 @@ export interface GameState {
 
   // Skills — team-scope state
   availableTeamSkillPool: TeamSkillKind[]; // shrinks as heroes acquire team skills
-  radarSightActive: boolean;               // set when any hero acquires radarSight
+  radarSightActive: boolean; // set when any hero acquires radarSight
 
   // Determinism — seeded PRNG state; with the action log this makes any
   // game replayable bit-for-bit

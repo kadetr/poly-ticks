@@ -90,7 +90,9 @@ describe('lossStatusGate', () => {
     expect(lossStatusGate(CONFIG, tiers[1].minEventsResolved)).toBe(tiers[1].chance);
     expect(lossStatusGate(CONFIG, tiers[2].minEventsResolved)).toBe(tiers[2].chance);
     expect(lossStatusGate(CONFIG, tiers[3].minEventsResolved)).toBe(tiers[3].chance);
-    expect(lossStatusGate(CONFIG, tiers[3].minEventsResolved + 100)).toBe(tiers[3].chance);
+    const last = tiers[tiers.length - 1];
+    expect(lossStatusGate(CONFIG, last.minEventsResolved)).toBe(last.chance);
+    expect(lossStatusGate(CONFIG, last.minEventsResolved + 100)).toBe(last.chance);
   });
 });
 
@@ -288,8 +290,8 @@ describe('resolveEvent - loss WITH activation', () => {
       stamina: 10,
       assignedEventId: 1,
     });
-    // gate[1].chance === 0.3; roll2 ≈ 0.1125 < 0.3 → activates
-    const gateThreshold = CONFIG.lossStatusGateTiers[1].minEventsResolved;
+    // gate[3].chance === 0.55; roll2 ≈ 0.1125 < 0.55 → activates
+    const gateThreshold = CONFIG.lossStatusGateTiers[3].minEventsResolved;
     state = { ...state, totalEventsResolved: gateThreshold };
 
     const rng = makeRng(6);
@@ -382,8 +384,8 @@ describe('resolveEvent - lossStatusShield blocks lossStatus', () => {
       assignedEventId: 1,
       lossStatusShield: true,
     });
-    // gate[1].chance = 0.3; seed=6 roll2 ≈ 0.1125 < 0.3 → would normally activate
-    const gateThreshold = CONFIG.lossStatusGateTiers[1].minEventsResolved;
+    // gate[3].chance = 0.55; seed=6 roll2 ≈ 0.1125 < 0.55 → would normally activate
+    const gateThreshold = CONFIG.lossStatusGateTiers[3].minEventsResolved;
     state = { ...state, totalEventsResolved: gateThreshold };
 
     const rng = makeRng(6);
@@ -559,8 +561,8 @@ describe('ordering - a lossStatus applied THIS tick is not decremented THIS tick
       stamina: 14, // 14-1(travel)-4(entry)=9 -> multiplier min(1,9/4)=1
       speed: 4,
     });
-    const gateThreshold = CONFIG.lossStatusGateTiers[1].minEventsResolved;
-    state = { ...state, totalEventsResolved: gateThreshold, rngState: 6 }; // gate[1].chance=0.3, seed=6
+    const gateThreshold = CONFIG.lossStatusGateTiers[3].minEventsResolved;
+    state = { ...state, totalEventsResolved: gateThreshold, rngState: 6 }; // gate[3].chance=0.55, seed=6
 
     // Tick 1: hero arrives; no resolution yet (4b ran before 4a).
     const { state: s1 } = applyAction(ctx, state, { type: 'ADVANCE_TICK' });
@@ -569,7 +571,7 @@ describe('ordering - a lossStatus applied THIS tick is not decremented THIS tick
     // Tick 2: first work tick → resolves. rngState unchanged (no draws on tick
     // 1), so rolls are identical to the pre-fix single-tick scenario.
     // coverage=0.3125, staminaMultiplier=1 -> winProbability=0.3125; seed 6's
-    // roll1 approx 0.526 -> loss; roll2 approx 0.1125 < gate[1].chance (0.3)
+    // roll1 approx 0.526 -> loss; roll2 approx 0.1125 < gate[3].chance (0.55)
     // -> activates 'exposed'.
     const { state: s2 } = applyAction(ctx, s1, { type: 'ADVANCE_TICK' });
     const hero = s2.heroes.entities[HERO_A];

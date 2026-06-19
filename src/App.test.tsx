@@ -36,17 +36,10 @@ describe('App — full turn loop', () => {
     fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Assign' }));
 
     // Event becomes in_progress; hero stays idle until end turn; EventCard's
-    // assign section for this (now-full, 1-slot) event disappears entirely...
+    // assign section for this (now-full, 1-slot) event disappears entirely.
     expect(screen.getByTestId('slot-6')).toHaveAttribute('data-event-status', 'in_progress');
-    expect(screen.getByTestId(`hero-card-${hero1Id}`)).toHaveTextContent('idle');
+    expect(screen.getByTestId(`hero-card-${hero1Id}`)).toHaveTextContent('Ready');
     expect(within(eventCard).queryByRole('button', { name: 'Assign' })).not.toBeInTheDocument();
-
-    // ...and HeroPanel's "Assign" button for a remaining idle hero is now
-    // disabled too, since selectedEventHasOpenSlot is false. Cards are
-    // collapsed by default — expand one by clicking its row.
-    const hero2Id = store.getState().game.heroes.ids[1];
-    fireEvent.click(screen.getByTestId(`hero-card-${hero2Id}`));
-    expect(within(screen.getByTestId(`hero-card-${hero2Id}`)).getByRole('button', { name: 'Assign' })).toBeDisabled();
 
     // End Turn — engine advances the travelling hero along its path.
     fireEvent.click(screen.getByRole('button', { name: 'End Turn' }));
