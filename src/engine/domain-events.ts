@@ -83,6 +83,20 @@ export function deriveTickDomainEvents(snap: TickSnapshots, tick: number): Domai
       events.push({ type: 'loss_status_applied', heroId: id, key: after.lossStatus.key, tick });
     }
   }
+  // Hero skill choices added this resolution step
+  const choicesBefore = new Set(snap.afterWork.pendingHeroSkillChoices.map((c) => c.heroId));
+  for (const choice of snap.afterResolve.pendingHeroSkillChoices) {
+    if (!choicesBefore.has(choice.heroId)) {
+      events.push({ type: 'hero_skill_choice_available', heroId: choice.heroId, options: choice.options, tick });
+    }
+  }
+  // Team skill choices added this resolution step
+  const teamChoicesBefore = new Set(snap.afterWork.pendingTeamSkillChoices.map((c) => c.heroId));
+  for (const choice of snap.afterResolve.pendingTeamSkillChoices) {
+    if (!teamChoicesBefore.has(choice.heroId)) {
+      events.push({ type: 'team_skill_choice_available', heroId: choice.heroId, options: choice.options, tick });
+    }
+  }
 
   // --- expiry: active -> expired ---
   for (const id of snap.afterResolve.events.ids) {

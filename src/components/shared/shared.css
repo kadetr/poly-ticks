@@ -79,10 +79,10 @@
   border-radius: 3px;
 }
 .stat-bar--xp .stat-bar__fill {
-  background: var(--color-selected);
+  background: #666;
 }
 .stat-bar--stamina .stat-bar__fill {
-  background: #e0e0e0;
+  background: var(--color-selected);
 }
 .stat-bar__label {
   position: relative;
@@ -90,6 +90,7 @@
   display: block;
   text-align: center;
   line-height: 14px;
+  font-size: 10px;
   color: #fff;
 }
 

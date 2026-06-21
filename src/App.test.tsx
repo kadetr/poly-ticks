@@ -23,13 +23,17 @@ describe('App — full turn loop', () => {
     const hero1Name = store.getState().game.heroes.entities[hero1Id].name;
     const initialTileId = store.getState().game.heroes.entities[hero1Id].tileId;
 
+    // Derive the spawned event's slot ID from state (seed-independent).
+    const firstEventId = store.getState().game.events.ids[0];
+    const firstSlotId = store.getState().game.events.entities[firstEventId].slotId;
+
     // First event is always auto-expanded on render.
     expect(screen.queryByTestId('event-card')).toBeInTheDocument();
 
     // Clicking the slot explicitly selects it (no visual change — already open).
-    fireEvent.click(screen.getByTestId('slot-6'));
+    fireEvent.click(screen.getByTestId(`slot-${firstSlotId}`));
     const eventCard = screen.getByTestId('event-card'); // still expanded
-    expect(screen.getByTestId('slot-6')).toHaveAttribute('data-event-status', 'active');
+    expect(screen.getByTestId(`slot-${firstSlotId}`)).toHaveAttribute('data-event-status', 'active');
 
     // Assign hero-1 from the EventCard's assignable list.
     const row = within(eventCard).getByText(hero1Name).closest('li')!;
@@ -37,7 +41,7 @@ describe('App — full turn loop', () => {
 
     // Event becomes in_progress; hero stays idle until end turn; EventCard's
     // assign section for this (now-full, 1-slot) event disappears entirely.
-    expect(screen.getByTestId('slot-6')).toHaveAttribute('data-event-status', 'in_progress');
+    expect(screen.getByTestId(`slot-${firstSlotId}`)).toHaveAttribute('data-event-status', 'in_progress');
     expect(screen.getByTestId(`hero-card-${hero1Id}`)).toHaveTextContent('Ready');
     expect(within(eventCard).queryByRole('button', { name: 'Assign' })).not.toBeInTheDocument();
 

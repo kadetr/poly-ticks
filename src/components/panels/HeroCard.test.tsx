@@ -24,8 +24,11 @@ const baseProps = {
   roleLabel: 'Operator',
   description: 'A seasoned field agent.',
   lossStatusLabel: null,
+  canSendHome: false,
   propDefs,
   onSelect: vi.fn(),
+  onSendHome: vi.fn(),
+  onCancelSendHome: vi.fn(),
   onSpendLevelPoint: vi.fn(),
 };
 
@@ -41,17 +44,18 @@ describe('HeroCard', () => {
     expect(screen.queryByText('Location')).not.toBeInTheDocument();
   });
 
-  it('expanded (selected=true): shows role, oState, meta section, props and description', () => {
+  it('expanded (selected=true): shows name, oState, level, meta, props, role+description at bottom', () => {
     render(<HeroCard {...baseProps} selected={true} />);
     expect(screen.getByText(hero1.name)).toBeInTheDocument();
-    expect(screen.getByText('Operator')).toBeInTheDocument();
-    // 'Idle' appears in both oState and Action value — check at least one exists
+    // 'Idle' appears in both oState and Action value
     expect(screen.getAllByText('Idle').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(`Lv ${hero1.level}`)).toBeInTheDocument();
     expect(screen.getByText('Action')).toBeInTheDocument();
     expect(screen.getByText('Mood')).toBeInTheDocument();
     expect(screen.getByText('Location')).toBeInTheDocument();
     expect(screen.getByText('Base')).toBeInTheDocument();
+    // Role and description shown together at the bottom
+    expect(screen.getByText('Operator')).toBeInTheDocument();
     expect(screen.getByText('A seasoned field agent.')).toBeInTheDocument();
   });
 
@@ -70,6 +74,40 @@ describe('HeroCard', () => {
   it('expanded: Mood shows "Immune" when lossStatusShield=true and no active lossStatus', () => {
     render(<HeroCard {...baseProps} selected={true} hero={{ ...hero1, lossStatusShield: true }} />);
     expect(screen.getByText('Immune')).toBeInTheDocument();
+  });
+
+  it('collapsed oState=Idle + canSendHome: shows Go Base button that dispatches onSendHome', () => {
+    const onSendHome = vi.fn();
+    const onSelect = vi.fn();
+    render(<HeroCard {...baseProps} selected={false} oState='Idle' canSendHome={true} onSendHome={onSendHome} onSelect={onSelect} />);
+    const btn = screen.getByRole('button', { name: 'Go Base' });
+    expect(btn).toBeInTheDocument();
+    fireEvent.click(btn);
+    expect(onSendHome).toHaveBeenCalledWith(hero1.id);
+    expect(onSelect).not.toHaveBeenCalled(); // doesn't bubble
+  });
+
+  it('collapsed oState=Idle + returningHome: shows Cancel button that dispatches onCancelSendHome', () => {
+    const onCancelSendHome = vi.fn();
+    render(<HeroCard {...baseProps} selected={false} oState='Idle' hero={{ ...hero1, returningHome: true }} onCancelSendHome={onCancelSendHome} />);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCancelSendHome).toHaveBeenCalledWith(hero1.id);
+  });
+
+  it('collapsed oState=Idle + not canSendHome + not returningHome: shows "Idle" text', () => {
+    render(<HeroCard {...baseProps} selected={false} oState='Idle' canSendHome={false} />);
+    expect(screen.getByText('Idle')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Go Base' })).not.toBeInTheDocument();
+  });
+
+  it('collapsed oState=Busy/Tired/Ready: shows text, no buttons', () => {
+    for (const state of ['Busy', 'Tired', 'Ready'] as const) {
+      const { unmount } = render(<HeroCard {...baseProps} selected={false} oState={state} />);
+      expect(screen.getByText(state)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Go Base' })).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('clicking the card selects the hero', () => {

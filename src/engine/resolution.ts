@@ -24,8 +24,92 @@ import type {
   Hero,
   HeroId,
   LossStatusKey,
+  PendingSkillOption,
+  PendingTeamSkillOption,
+  SkillEntry,
+  SkillKind,
+  SkillsConfig,
+  TeamSkillKind,
 } from '../types';
 import type { RngCursor } from './rng';
+
+const HERO_SKILL_KINDS = new Set<SkillKind>(['speedUp', 'staminaUp', 'propsUp', 'propXUp', 'winner']);
+const TEAM_SKILL_KINDS = new Set<SkillKind>(['goodAsNew', 'horsePower', 'radarSight', 'nearMiss', 'timeWarp', 'clone']);
+
+function randInRange(rng: RngCursor, min: number, max: number): number {
+  return Math.floor(rng.next() * (max - min + 1)) + min;
+}
+
+function prerollSkillValue(entry: SkillEntry, skills: SkillsConfig, rng: RngCursor): number {
+  switch (entry.kind) {
+    case 'speedUp':   return randInRange(rng, skills.minSpeedUp, skills.maxSpeedUp);
+    case 'staminaUp': return randInRange(rng, skills.minStaminaUp, skills.maxStaminaUp);
+    case 'propsUp':   return randInRange(rng, skills.minPropsUp, skills.maxPropsUp);
+    case 'propXUp':   return randInRange(rng, skills.minPropXUp, skills.maxPropXUp);
+    case 'winner':    return randInRange(rng, skills.minWinner, skills.maxWinner);
+    default:          return 0;
+  }
+}
+
+function sampleHeroSkillOptions(
+  pool: SkillEntry[],
+  hero: Hero,
+  rng: RngCursor,
+  count: number,
+  skills: SkillsConfig,
+): PendingSkillOption[] {
+  const eligible = pool.filter(
+    (entry) => !hero.skills.some(
+      (s) => s.kind === entry.kind && (entry.propKey === undefined || entry.propKey === (s as { propKey?: string }).propKey),
+    ),
+  );
+  // Fisher-Yates shuffle of eligible pool, take first `count`
+  const shuffled = [...eligible];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng.next() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled.slice(0, count).map((entry) => ({
+    ...entry,
+    prerolledValue: prerollSkillValue(entry, skills, rng),
+  }));
+}
+function prerollTeamSkillOption(entry: SkillEntry, skills: SkillsConfig, rng: RngCursor): PendingTeamSkillOption {
+  switch (entry.kind as TeamSkillKind) {
+    case 'goodAsNew':
+      return { ...entry, propPenalty: randInRange(rng, skills.minGoodAsNewPenalty, skills.maxGoodAsNewPenalty) };
+    case 'horsePower':
+      return {
+        ...entry,
+        staminaDelta: randInRange(rng, skills.minHorsePowerStamina, skills.maxHorsePowerStamina),
+        speedDelta:   randInRange(rng, skills.minHorsePowerSpeed,    skills.maxHorsePowerSpeed),
+        propPenalty:  randInRange(rng, skills.minHorsePowerPenalty,  skills.maxHorsePowerPenalty),
+      };
+    case 'nearMiss':
+      return { ...entry, delta: randInRange(rng, skills.minNearMiss, skills.maxNearMiss) };
+    case 'timeWarp':
+      return { ...entry, delta: randInRange(rng, skills.minTimeWarp, skills.maxTimeWarp) };
+    default: // radarSight, clone — no values to roll
+      return { ...entry };
+  }
+}
+
+function sampleTeamSkillOptions(
+  availableKinds: TeamSkillKind[],
+  teamSkillPool: SkillEntry[],
+  rng: RngCursor,
+  count: number,
+  skills: SkillsConfig,
+): PendingTeamSkillOption[] {
+  const eligible = teamSkillPool.filter((e) => availableKinds.includes(e.kind as TeamSkillKind));
+  const shuffled = [...eligible];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng.next() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled.slice(0, count).map((entry) => prerollTeamSkillOption(entry, skills, rng));
+}
+
 import { getEffectiveProperties, combineProps, averageCoverage } from './props';
 import { deficitLossStatus } from './loss-status';
 import { findPath } from './pathfinding';
@@ -154,9 +238,12 @@ export function resolveEvent(
   const staminaMultiplier = ratios.length > 0 ? Math.min(...ratios) : 1;
 
   // 4. Win roll — first RNG draw since step 1.
+  // Winner mode: if any assigned hero has eventsRemaining > 0, the event is
+  // forced to win. The RNG draw still happens to keep the cursor consistent.
+  const winnerModeActive = heroesBefore.some((h) => (h.winnerMode?.eventsRemaining ?? 0) > 0);
   const winProbability = coverage * staminaMultiplier;
   const roll = rng.next();
-  const won = roll < winProbability;
+  const won = winnerModeActive || roll < winProbability;
 
   // 5. LossStatus roll — per-EVENT (decision B), fixed duration (decision D).
   let lossKey: LossStatusKey | null = null;
@@ -176,12 +263,45 @@ export function resolveEvent(
   const lossStatusApplied: Partial<Record<HeroId, LossStatusKey>> = {};
   const heroEntities: Record<HeroId, Hero> = { ...state.heroes.entities };
   const base = baseSlot(state.map);
+  const pendingHeroSkillChoices = [...state.pendingHeroSkillChoices];
+  const pendingTeamSkillChoices = [...state.pendingTeamSkillChoices];
+  const heroSkillLevel = config.skills.heroSkillLevel;
+  const teamSkillLevel = config.skills.teamSkillLevel;
 
   for (const hero of heroesBefore) {
     let h = hero;
     if (won && xpAwarded > 0) {
       h = awardXpAndLevelUp(config, h, xpAwarded, completedTick);
+      // If the hero just crossed heroSkillLevel and has no hero skill yet, offer a choice.
+      if (
+        hero.level < heroSkillLevel &&
+        h.level >= heroSkillLevel &&
+        !h.skills.some((s) => HERO_SKILL_KINDS.has(s.kind))
+      ) {
+        const options = sampleHeroSkillOptions(ctx.pools.heroSkillPool, h, rng, 3, config.skills);
+        if (options.length > 0) pendingHeroSkillChoices.push({ heroId: h.id, options });
+      }
+      // If the hero just crossed teamSkillLevel and has no team skill yet, offer a choice.
+      if (
+        hero.level < teamSkillLevel &&
+        h.level >= teamSkillLevel &&
+        !h.skills.some((s) => TEAM_SKILL_KINDS.has(s.kind))
+      ) {
+        const options = sampleTeamSkillOptions(state.availableTeamSkillPool, ctx.pools.teamSkillPool, rng, 3, config.skills);
+        if (options.length > 0) pendingTeamSkillChoices.push({ heroId: h.id, options });
+      }
     }
+    // Winner mode: extra 0.5× stamina on top of arrival cost; decrement counter.
+    if (hero.winnerMode && hero.winnerMode.eventsRemaining > 0) {
+      const extraCost = Math.ceil(event.staminaCost * 0.5);
+      const remaining = hero.winnerMode.eventsRemaining - 1;
+      h = {
+        ...h,
+        stamina: Math.max(0, h.stamina - extraCost),
+        winnerMode: remaining > 0 ? { eventsRemaining: remaining } : null,
+      };
+    }
+
     if (lossKey !== null) {
       if (h.lossStatusShield) {
         // Shield consumed: status blocked, hero stays idle at slot (chainable).
@@ -218,6 +338,8 @@ export function resolveEvent(
     wonEventCount: state.wonEventCount + (won ? 1 : 0),
     lostEventCount: state.lostEventCount + (won ? 0 : 1),
     heroes: { ...state.heroes, entities: heroEntities },
+    pendingHeroSkillChoices,
+    pendingTeamSkillChoices,
     events: {
       ...state.events,
       entities: {

@@ -21,7 +21,8 @@ function freshState(): GameState {
   return structuredClone(BOOT.game.state);
 }
 
-const SPAWNED_SLOT_ID = 6; // from BOOT: the one initially-spawned event's slotId
+// Derive from BOOT so it stays correct regardless of base placement seed.
+const SPAWNED_SLOT_ID = BOOT.game.state.events.entities[1].slotId;
 
 describe('getAssignableHeroes', () => {
   it('all heroes idle at boot', () => {
@@ -87,7 +88,8 @@ describe('getEventAtSlot / getEventOccupancy', () => {
     const s = freshState();
     const event = s.events.entities[1];
     event.status = 'in_progress';
-    event.assignedHeroIds = ['hero-1']; // heroSlotsRequired stays 1
+    event.heroSlotsRequired = 1;
+    event.assignedHeroIds = ['hero-1'];
     s.heroes.entities['hero-1'].status = 'travelling'; // hero en route, not yet at event
     const occ = getEventOccupancy(CONFIG, s, SPAWNED_SLOT_ID, 0);
     expect(occ.countdownKind).toBeNull();
@@ -98,7 +100,8 @@ describe('getEventAtSlot / getEventOccupancy', () => {
     const s = freshState();
     const event = s.events.entities[1];
     event.status = 'in_progress';
-    event.assignedHeroIds = ['hero-1']; // heroSlotsRequired stays 1
+    event.heroSlotsRequired = 1;
+    event.assignedHeroIds = ['hero-1'];
     event.workTicksElapsed = 0;
     s.heroes.entities['hero-1'].status = 'working'; // hero is at the event
     const occ = getEventOccupancy(CONFIG, s, SPAWNED_SLOT_ID, 0);

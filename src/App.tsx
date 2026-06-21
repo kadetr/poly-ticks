@@ -20,6 +20,8 @@ import { Hud } from './components/hud';
 import { EventPanel, HeroPanel } from './components/panels';
 import type { VisibleEventEntry, EventColorVariant } from './components/panels';
 import { SkillUnlockModal } from './components/shared/SkillUnlockModal';
+import { SkillChoiceModal } from './components/shared/SkillChoiceModal';
+import { TeamSkillChoiceModal } from './components/shared/TeamSkillChoiceModal';
 import { selectHero, selectSlot, hoverTile, dismissSkillNotification } from './store/uiSlice';
 import {
   getAssignableHeroes,
@@ -32,7 +34,7 @@ import {
   slotTileIds,
   baseSlot,
 } from './engine';
-import type { Hero, HeroId, PropKey, SlotId, TileId } from './types';
+import type { Hero, HeroId, HeroSkillKind, PropKey, SlotId, TeamSkillKind, TileId } from './types';
 import './styles/tokens.css';
 import './App.css';
 
@@ -140,6 +142,10 @@ export default function App() {
   }, [selectedEvent, assignedHeroes, assignableHeroes]);
 
   const baseTileIds = useMemo(() => new Set(slotTileIds(CONFIG.map, baseSlot(map))), [map]);
+  const isHeroAtBase = (heroId: HeroId) => {
+    const hero = heroesState.entities[heroId];
+    return !!hero && baseTileIds.has(hero.tileId);
+  };
 
   const heroOStates = useMemo(() => {
     const out: Record<HeroId, string> = {};
@@ -233,6 +239,20 @@ export default function App() {
     dispatch(applyGameAction({ type: 'SPEND_LEVEL_POINT', heroId, propKey }));
   };
 
+  const pendingSkillChoice = game.pendingHeroSkillChoices[0] ?? null;
+  const skillChoiceHero = pendingSkillChoice ? heroesState.entities[pendingSkillChoice.heroId] : null;
+
+  const onChooseHeroSkill = (heroId: HeroId, kind: HeroSkillKind, propKey?: PropKey) => {
+    dispatch(applyGameAction({ type: 'CHOOSE_HERO_SKILL', heroId, kind, propKey }));
+  };
+
+  const pendingTeamSkillChoice = game.pendingTeamSkillChoices[0] ?? null;
+  const teamSkillChoiceHero = pendingTeamSkillChoice ? heroesState.entities[pendingTeamSkillChoice.heroId] : null;
+
+  const onChooseTeamSkill = (heroId: HeroId, kind: TeamSkillKind) => {
+    dispatch(applyGameAction({ type: 'CHOOSE_TEAM_SKILL', heroId, kind }));
+  };
+
   const skillNotification = ui.pendingSkillNotifications[0];
   const skillNotificationHero = skillNotification
     ? heroesState.entities[skillNotification.heroId]
@@ -262,6 +282,7 @@ export default function App() {
             lossStatusEntries={lossStatusEntries}
             propDefs={propDefs}
             combinedEffectiveProps={combinedEffectiveProps}
+            radarSightActive={game.radarSightActive}
             onSelectEvent={(slotId) => dispatch(selectSlot(slotId))}
             onAssign={onAssign}
             onUnassign={onUnassign}
@@ -297,14 +318,33 @@ export default function App() {
             heroDescriptions={heroDescriptions}
             lossStatusLabels={lossStatusLabels}
             propDefs={propDefs}
+            isHeroAtBase={isHeroAtBase}
             onSelectHero={onSelectHero}
+            onSendHome={onSendHome}
+            onCancelSendHome={onCancelSendHome}
             onSpendLevelPoint={onSpendLevelPoint}
           />
         </aside>
 
       </main>
 
-      {skillNotification && skillNotificationHero && (
+      {pendingSkillChoice && skillChoiceHero && (
+        <SkillChoiceModal
+          heroName={skillChoiceHero.name}
+          options={pendingSkillChoice.options}
+          onChoose={(kind, propKey) => onChooseHeroSkill(pendingSkillChoice.heroId, kind, propKey)}
+        />
+      )}
+
+      {!pendingSkillChoice && pendingTeamSkillChoice && teamSkillChoiceHero && (
+        <TeamSkillChoiceModal
+          heroName={teamSkillChoiceHero.name}
+          options={pendingTeamSkillChoice.options}
+          onChoose={(kind) => onChooseTeamSkill(pendingTeamSkillChoice.heroId, kind)}
+        />
+      )}
+
+      {!pendingSkillChoice && !pendingTeamSkillChoice && skillNotification && skillNotificationHero && (
         <SkillUnlockModal
           heroName={skillNotificationHero.name}
           skill={skillNotification.skill}

@@ -266,3 +266,62 @@ describe('UNASSIGN_HERO', () => {
     expect(result.state).toEqual(state);
   });
 });
+
+describe('clone — assignHero', () => {
+  it('clone hero fills both slots of an empty 2-hero event', () => {
+    const event = makeEvent({ id: 1, slotId: 0, heroSlotsRequired: 2 });
+    let state = withEvent(baseState, event);
+    state = withHero(state, HERO_ID, { cloneActive: true });
+
+    const next = assignHero(state, HERO_ID, 1);
+    const updatedEvent = next.events.entities[1];
+
+    expect(updatedEvent.assignedHeroIds).toEqual([HERO_ID, HERO_ID]);
+    expect(updatedEvent.status).toBe('in_progress');
+    expect(next.heroes.entities[HERO_ID].assignedEventId).toBe(1);
+  });
+
+  it('unassigning a clone hero removes both copies and reverts event to active', () => {
+    const event = makeEvent({ id: 1, slotId: 0, heroSlotsRequired: 2 });
+    let state = withEvent(baseState, event);
+    state = withHero(state, HERO_ID, { cloneActive: true });
+    state = assignHero(state, HERO_ID, 1);
+
+    const next = applyAction(ctx, state, { type: 'UNASSIGN_HERO', heroId: HERO_ID }).state;
+    expect(next.events.entities[1].assignedHeroIds).toEqual([]);
+    expect(next.events.entities[1].status).toBe('active');
+  });
+
+  it('clone on a 1-slot event assigns once (no doubling)', () => {
+    const event = makeEvent({ id: 1, slotId: 0, heroSlotsRequired: 1 });
+    let state = withEvent(baseState, event);
+    state = withHero(state, HERO_ID, { cloneActive: true });
+
+    const next = assignHero(state, HERO_ID, 1);
+    expect(next.events.entities[1].assignedHeroIds).toEqual([HERO_ID]);
+  });
+
+  it('non-clone hero on an empty 2-slot event assigns once (normal)', () => {
+    const event = makeEvent({ id: 1, slotId: 0, heroSlotsRequired: 2 });
+    const state = withEvent(baseState, event);
+
+    const next = assignHero(state, HERO_ID, 1);
+    expect(next.events.entities[1].assignedHeroIds).toEqual([HERO_ID]);
+    expect(next.events.entities[1].status).toBe('in_progress');
+  });
+
+  it('clone on a 2-slot event with 1 hero already assigned fills the second slot once', () => {
+    const event = makeEvent({
+      id: 1,
+      slotId: 0,
+      heroSlotsRequired: 2,
+      assignedHeroIds: ['hero-2'],
+      status: 'in_progress',
+    });
+    let state = withEvent(baseState, event);
+    state = withHero(state, HERO_ID, { cloneActive: true });
+
+    const next = assignHero(state, HERO_ID, 1);
+    expect(next.events.entities[1].assignedHeroIds).toEqual(['hero-2', HERO_ID]);
+  });
+});

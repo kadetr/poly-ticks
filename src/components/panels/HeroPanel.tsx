@@ -15,8 +15,11 @@ export interface HeroPanelProps {
   heroRoleLabels: Record<HeroId, string>;
   heroDescriptions: Record<HeroId, string>;
   lossStatusLabels: Record<HeroId, string | null>;
+  isHeroAtBase: (heroId: HeroId) => boolean;
   propDefs: RadarAxisDef[];
   onSelectHero: (heroId: HeroId) => void;
+  onSendHome: (heroId: HeroId) => void;
+  onCancelSendHome: (heroId: HeroId) => void;
   onSpendLevelPoint: (heroId: HeroId, propKey: PropKey) => void;
 }
 
@@ -28,8 +31,11 @@ export function HeroPanel({
   heroRoleLabels,
   heroDescriptions,
   lossStatusLabels,
+  isHeroAtBase,
   propDefs,
   onSelectHero,
+  onSendHome,
+  onCancelSendHome,
   onSpendLevelPoint,
 }: HeroPanelProps) {
   return (
@@ -44,8 +50,11 @@ export function HeroPanel({
           roleLabel={heroRoleLabels[hero.id] ?? hero.role}
           description={heroDescriptions[hero.id] ?? ''}
           lossStatusLabel={lossStatusLabels[hero.id] ?? null}
+          canSendHome={hero.status === 'idle' && !isHeroAtBase(hero.id) && !hero.returningHome}
           propDefs={propDefs}
           onSelect={onSelectHero}
+          onSendHome={onSendHome}
+          onCancelSendHome={onCancelSendHome}
           onSpendLevelPoint={onSpendLevelPoint}
         />
       ))}

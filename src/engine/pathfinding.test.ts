@@ -58,7 +58,9 @@ describe('findPath (Model B — road∪start∪target-slot)', () => {
 describe('Model B init placement', () => {
   it('places the heroes on distinct base tiles', () => {
     const { game } = initGame(ctx, { name: 'test', seed: 1 });
-    const baseTileIds = tilesOf(12); // the 4 base-block tiles
+    const baseTileIds = game.state.map.tiles
+      .filter((t) => t.kind === 'base')
+      .map((t) => t.id);
     const heroTiles = game.state.heroes.ids.map(
       (id) => game.state.heroes.entities[id].tileId,
     );

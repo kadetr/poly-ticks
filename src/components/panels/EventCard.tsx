@@ -26,6 +26,7 @@ export interface EventCardProps {
   lossStatusEntries: { heroName: string; label: string }[];
   propDefs: RadarAxisDef[];
   combinedEffectiveProps: HeroProps | null;
+  radarSightActive?: boolean;
   onAssign: (heroId: HeroId) => void;
   onUnassign: (heroId: HeroId) => void;
   onSendHome: (heroId: HeroId) => void;
@@ -52,6 +53,7 @@ export function EventCard({
   lossStatusEntries,
   propDefs,
   combinedEffectiveProps,
+  radarSightActive = false,
   onAssign,
   onUnassign,
   onSendHome,
@@ -80,7 +82,7 @@ export function EventCard({
   // Show remaining work turns when all heroes are present and working
   const isWorking =
     event.status === 'in_progress' && occupancy.countdownKind === 'work';
-  const turnsLabel = isWorking ? 'Turns Left' : 'Turns';
+  const turnsLabel = isWorking ? 'Turns' : 'Turns';
   const turnsValue =
     isWorking && occupancy.countdownTicks != null
       ? occupancy.countdownTicks
@@ -115,11 +117,15 @@ export function EventCard({
         {/* Turns + Energy + Difficulty stats */}
         <div className='event-card__req-stats'>
           <div className='event-card__req-stat'>
-            <span className='event-card__req-stat-label'>{turnsLabel}</span>
-            <strong className='event-card__req-stat-value'>{turnsValue}</strong>
+            <span className='event-card__req-stat-label'>
+              {turnsLabel}&nbsp;
+            </span>
+            <strong className='event-card__req-stat-value'>
+              {!!won ? 0 : turnsValue}
+            </strong>
           </div>
           <div className='event-card__req-stat'>
-            <span className='event-card__req-stat-label'>Energy</span>
+            <span className='event-card__req-stat-label'>Energy&nbsp;</span>
             <strong className='event-card__req-stat-value'>
               {event.staminaCost}
             </strong>
@@ -166,6 +172,17 @@ export function EventCard({
         </div>
       </div>
 
+      {/* ── Radar Sight (always-on requirements reveal) ── */}
+      {radarSightActive && !resolved && (
+        <div className='event-card__radar-wrap'>
+          <RadarChart
+            axes={propDefs}
+            requirements={event.requirements}
+            combined={null}
+          />
+        </div>
+      )}
+
       {/* ── Result (resolved only) ── */}
       {resolved && event.result && (
         <div className='event-card__resolution'>
@@ -200,11 +217,22 @@ export function EventCard({
                       {lossEntry.label}
                     </span>
                   ) : null}
-                  {h.status === 'idle' && (
-                    h.returningHome
-                      ? <button className='btn btn--small btn--ghost' onClick={() => onCancelSendHome(h.id)}>Cancel</button>
-                      : <button className='btn btn--small' onClick={() => onSendHome(h.id)}>Go Base</button>
-                  )}
+                  {h.status === 'idle' &&
+                    (h.returningHome ? (
+                      <button
+                        className='btn btn--small btn--ghost'
+                        onClick={() => onCancelSendHome(h.id)}
+                      >
+                        Cancel
+                      </button>
+                    ) : (
+                      <button
+                        className='btn btn--small'
+                        onClick={() => onSendHome(h.id)}
+                      >
+                        Go Base
+                      </button>
+                    ))}
                 </div>
               );
             })}

@@ -1,12 +1,12 @@
 // =============================================================================
 // components/panels/HeroCard.tsx — per-hero info card (display only).
 //
-// Collapsed: 2-row compact view — Name, OState, HP squares, AP indicator,
-//   Level, XP bar, Energy bar.
-// Expanded (selected): full detail — Role, OState, bars, Action/Mood/Location,
-//   prop spend bars, available points, hero description.
-//
-// Hero actions (assign/unassign/go base) are managed in EventPanel.
+// Collapsed: 2-row compact view.
+//   OState: Busy | Tired | Ready | [Go Base] | [Cancel] | Idle
+//   Row 1: Name  OState  HP[0..3]  [AP]  Level
+//   Row 2: XP bar  Energy bar
+// Expanded (selected): full detail — OState, bars, Action/Mood/Location,
+//   prop spend bars, available points, Role + description.
 // =============================================================================
 
 import type { Hero, HeroId, PropKey } from '../../types';
@@ -19,6 +19,25 @@ const ACTION_LABELS: Record<string, string> = {
   returning: 'Returning',
   resting: 'Resting',
   exhausted: 'Tired',
+};
+
+const HERO_SKILL_KINDS = new Set(['speedUp', 'staminaUp', 'propsUp', 'propXUp', 'winner']);
+const TEAM_SKILL_KINDS = new Set(['goodAsNew', 'horsePower', 'radarSight', 'nearMiss', 'timeWarp', 'clone']);
+
+const HERO_SKILL_LABELS: Record<string, string> = {
+  speedUp: 'Speed Up',
+  staminaUp: 'Stamina Up',
+  propsUp: 'All Props Up',
+  winner: 'Winner',
+};
+
+const TEAM_SKILL_LABELS: Record<string, string> = {
+  goodAsNew: 'Good As New',
+  horsePower: 'Horse Power',
+  radarSight: 'Radar Sight',
+  nearMiss: 'Near Miss',
+  timeWarp: 'Time Warp',
+  clone: 'Clone',
 };
 
 function powerPropColor(hero: Hero, propDefs: RadarAxisDef[]): string {
@@ -37,8 +56,11 @@ export interface HeroCardProps {
   roleLabel: string;
   description: string;
   lossStatusLabel: string | null;
+  canSendHome: boolean;
   propDefs: RadarAxisDef[];
   onSelect: (heroId: HeroId) => void;
+  onSendHome: (heroId: HeroId) => void;
+  onCancelSendHome: (heroId: HeroId) => void;
   onSpendLevelPoint: (heroId: HeroId, propKey: PropKey) => void;
 }
 
@@ -50,18 +72,35 @@ export function HeroCard({
   roleLabel,
   description,
   lossStatusLabel,
+  canSendHome,
   propDefs,
   onSelect,
+  onSendHome,
+  onCancelSendHome,
   onSpendLevelPoint,
 }: HeroCardProps) {
   const hasPoints = hero.unspentLevelPoints > 0;
   const propColor = powerPropColor(hero, propDefs);
 
-  const moodLabel = hero.lossStatusShield && hero.lossStatus.key === 'none'
-    ? 'Immune'
-    : hero.lossStatusShield && lossStatusLabel
-    ? `Immune · ${lossStatusLabel}`
-    : lossStatusLabel ?? 'Healthy';
+  // Mood: just the loss-status label; shield state is surfaced in the chip row
+  const moodLabel = lossStatusLabel ?? 'Healthy';
+
+  // Skill chips (expanded only)
+  const chip0 = hero.pendingRefill ? 'Energy' : null;
+  const chip1 = hero.lossStatusShield ? 'Immune' : null;
+  const heroSkill = hero.skills.find((s) => HERO_SKILL_KINDS.has(s.kind));
+  const teamSkill = hero.skills.find((s) => TEAM_SKILL_KINDS.has(s.kind));
+  const chip2 = heroSkill
+    ? heroSkill.kind === 'propXUp'
+      ? (propDefs.find((d) => d.key === (heroSkill as { propKey?: string }).propKey)?.label ?? 'Prop') + ' Up'
+      : heroSkill.kind === 'winner'
+      ? hero.winnerMode && hero.winnerMode.eventsRemaining > 0
+        ? `Winner ×${hero.winnerMode.eventsRemaining}`
+        : 'Winner'
+      : (HERO_SKILL_LABELS[heroSkill.kind] ?? heroSkill.kind)
+    : null;
+  const chip3 = teamSkill ? (TEAM_SKILL_LABELS[teamSkill.kind] ?? teamSkill.kind) : null;
+  const chips = [chip0, chip1, chip2, chip3].filter(Boolean) as string[];
 
   return (
     <article
@@ -73,8 +112,15 @@ export function HeroCard({
       {/* ── Header (always visible) ── */}
       <header className='hero-card__header'>
         <span className='hero-card__name'>{hero.name}</span>
-        {selected && <span className='hero-card__role'>{roleLabel}</span>}
-        <span className='hero-card__ostate'>{oState}</span>
+        {/* OState: text for Busy/Tired/Ready/Idle; button for Go Base / Cancel */}
+        {oState !== 'Idle'
+          ? <span className='hero-card__ostate'>{oState}</span>
+          : hero.returningHome
+          ? <button className='hero-card__inline-btn' onClick={(e) => { e.stopPropagation(); onCancelSendHome(hero.id); }}>Cancel</button>
+          : canSendHome
+          ? <button className='hero-card__inline-btn' onClick={(e) => { e.stopPropagation(); onSendHome(hero.id); }}>Go Base</button>
+          : <span className='hero-card__ostate'>Idle</span>
+        }
         {!selected && (
           <div className='hero-card__hp-squares'>
             {propDefs.map((def) => (
@@ -105,6 +151,14 @@ export function HeroCard({
       {/* ── Expanded only ── */}
       {selected && (
         <>
+          {chips.length > 0 && (
+            <div className='hero-card__skills'>
+              {chips.map((label) => (
+                <span key={label} className='hero-card__skill-chip'>{label}</span>
+              ))}
+            </div>
+          )}
+
           <div className='hero-card__meta'>
             <div>
               <span className='hero-card__meta-label'>Action</span>
@@ -117,6 +171,10 @@ export function HeroCard({
             <div>
               <span className='hero-card__meta-label'>Location</span>
               <span>{locationLabel}</span>
+            </div>
+            <div>
+              <span className='hero-card__meta-label'>Speed</span>
+              <span>{hero.speed}</span>
             </div>
           </div>
 
@@ -141,7 +199,10 @@ export function HeroCard({
           )}
 
           {description && (
-            <p className='hero-card__description'>{description}</p>
+            <div className='hero-card__description-row'>
+              <span className='hero-card__role'>{roleLabel}</span>
+              <p className='hero-card__description'>{description}</p>
+            </div>
           )}
         </>
       )}

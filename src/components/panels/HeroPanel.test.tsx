@@ -28,8 +28,11 @@ const baseProps = {
   heroRoleLabels: { [hero1.id]: 'Operator', [hero2.id]: 'Talker' },
   heroDescriptions: { [hero1.id]: 'Field agent.', [hero2.id]: 'Negotiator.' },
   lossStatusLabels: { [hero1.id]: null, [hero2.id]: null },
+  isHeroAtBase: () => true,
   propDefs,
   onSelectHero: vi.fn(),
+  onSendHome: vi.fn(),
+  onCancelSendHome: vi.fn(),
   onSpendLevelPoint: vi.fn(),
 };
 

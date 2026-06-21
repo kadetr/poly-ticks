@@ -353,6 +353,21 @@ export interface SkillEntry {
   description: string;
 }
 
+// A pool entry enriched with a pre-rolled value (delta or eventsGranted),
+// drawn at sample-time so the exact upgrade can be shown in the choice modal.
+export interface PendingSkillOption extends SkillEntry {
+  prerolledValue: number;
+}
+
+// A team skill pool entry enriched with pre-rolled values (drawn at sample-time
+// so the exact effect can be shown in the team choice modal).
+export interface PendingTeamSkillOption extends SkillEntry {
+  delta?: number;        // nearMiss, timeWarp
+  propPenalty?: number;  // goodAsNew, horsePower
+  staminaDelta?: number; // horsePower
+  speedDelta?: number;   // horsePower
+}
+
 // Acquired skill — delta/params drawn from RNG at acquisition time and stored
 // on the entry for auditability and replay (never re-rolled from config bounds).
 export type AcquiredSkill =
@@ -515,6 +530,8 @@ export interface GameState {
   // Skills — team-scope state
   availableTeamSkillPool: TeamSkillKind[]; // shrinks as heroes acquire team skills
   radarSightActive: boolean; // set when any hero acquires radarSight
+  pendingHeroSkillChoices: Array<{ heroId: HeroId; options: PendingSkillOption[] }>; // queued hero choice dialogs
+  pendingTeamSkillChoices: Array<{ heroId: HeroId; options: PendingTeamSkillOption[] }>; // queued team choice dialogs
 
   // Determinism — seeded PRNG state; with the action log this makes any
   // game replayable bit-for-bit
@@ -538,9 +555,10 @@ export type PlayerAction =
   | { type: 'SEND_HOME'; heroId: HeroId } // commit hero to return home (stays idle until ADVANCE_TICK)
   | { type: 'CANCEL_SEND_HOME'; heroId: HeroId } // cancel a pending SEND_HOME within same turn
   | { type: 'SPEND_LEVEL_POINT'; heroId: HeroId; propKey: PropKey }
+  | { type: 'CHOOSE_HERO_SKILL'; heroId: HeroId; kind: HeroSkillKind; propKey?: PropKey }
+  | { type: 'CHOOSE_TEAM_SKILL'; heroId: HeroId; kind: TeamSkillKind }
   | { type: 'ACKNOWLEDGE_RESULT'; eventId: EventId }
   | { type: 'ADVANCE_TICK' };
-// Skill actions (pick / upgrade) — next phase.
 
 // -----------------------------------------------------------------------------
 // §9 Domain events — emitted by the engine alongside the new state.
@@ -563,6 +581,8 @@ export type DomainEvent = { tick: number } & (
   | { type: 'hero_rested'; heroId: HeroId }
   | { type: 'hero_leveled_up'; heroId: HeroId; level: number }
   | { type: 'hero_skill_unlocked'; heroId: HeroId; skill: AcquiredSkill }
+  | { type: 'hero_skill_choice_available'; heroId: HeroId; options: PendingSkillOption[] }
+  | { type: 'team_skill_choice_available'; heroId: HeroId; options: PendingTeamSkillOption[] }
   | { type: 'loss_status_applied'; heroId: HeroId; key: LossStatusKey }
   | { type: 'loss_status_cleared'; heroId: HeroId; key: LossStatusKey }
   | { type: 'phase_changed'; phase: GamePhase }

@@ -381,6 +381,24 @@
   white-space: nowrap;
 }
 
+/* ── Go Base / Cancel inline button (collapsed) ── */
+.hero-card__inline-btn {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-label);
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 4px;
+  border: 1px solid #ffffff33;
+  background: transparent;
+  color: #e8e8e8;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.hero-card__inline-btn:hover {
+  border-color: #ffffff66;
+  background: rgba(255,255,255,0.07);
+}
+
 /* ── HP squares (collapsed) ── */
 .hero-card__hp-squares {
   display: flex;
@@ -434,11 +452,30 @@
   min-width: 0;
 }
 
-/* ── Meta (Action / Mood / Location, expanded only) ── */
-.hero-card__meta {
+/* ── Skill chips (expanded only) ── */
+.hero-card__skills {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 2px 0;
+  border-top: 1px solid #ffffff10;
+}
+.hero-card__skill-chip {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--color-selected, #e0a32e);
+  color: var(--color-selected, #e0a32e);
+}
+
+/* ── Meta (Action / Mood / Location / Speed, expanded only) ── */
+.hero-card__meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 8px;
   font-size: var(--font-size-label);
   opacity: 0.85;
   padding: 4px 0 2px;
@@ -468,7 +505,18 @@
   color: var(--color-selected);
 }
 
-/* ── Description (expanded only) ── */
+/* ── Role + Description row (expanded only) ── */
+.hero-card__description-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding-top: 6px;
+  border-top: 1px solid #ffffff10;
+}
+.hero-card__description-row .hero-card__role {
+  flex-shrink: 0;
+  padding-top: 1px;
+}
 .hero-card__description {
   margin: 0;
   font-size: var(--font-size-label);
@@ -479,6 +527,4 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  padding-top: 4px;
-  border-top: 1px solid #ffffff10;
 }
