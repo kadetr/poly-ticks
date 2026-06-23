@@ -28,11 +28,12 @@ import { generateMap, slotTileIds, baseSlot as findBaseSlot } from './map';
 import { makeRng } from './rng';
 import { assignHero, sendHome, unassignHero, cancelSendHome } from './assignment';
 import { spendLevelPoint } from './progression';
+import { chooseHeroSkill, chooseTeamSkill } from './skills';
 import { advanceHeroes, redistributeColocatedHeroes, chargeArrivalStamina, advanceEventWork, advanceLossStatusCountdown, restAtSlot, resolveCompletedEvents, advanceSpawning, advanceExpiry, allocateEventId } from './tick';
 import { spawnEvent, baseProximityFilter } from './spawner';
 import { deriveTickDomainEvents } from './domain-events';
 
-export { generateMap, mapSize, slotTileIds, slotEntranceTiles, baseTileId, baseSlot, blockOrigin } from './map';
+export { generateMap, mapSize, slotTileIds, slotEntranceTiles, baseSlot, blockOrigin } from './map';
 export { nextRandom, makeRng } from './rng';
 export type { RngCursor, RngDraw } from './rng';
 export { getEffectiveProperties, combineProps, averageCoverage } from './props';
@@ -42,6 +43,7 @@ export { findPath } from './pathfinding';
 export { tickHero } from './movement';
 export { assignHero, sendHome, unassignHero, cancelSendHome } from './assignment';
 export { spendLevelPoint } from './progression';
+export { chooseHeroSkill, chooseTeamSkill } from './skills';
 export { advanceHeroes, redistributeColocatedHeroes, chargeArrivalStamina, advanceEventWork, advanceLossStatusCountdown, restAtSlot, resolveCompletedEvents, advanceSpawning, advanceExpiry, allocateEventId } from './tick';
 export { resolveEvent, awardXpAndLevelUp, lossStatusGate } from './resolution';
 export { spawnEvent, pickSpawnLocation, pickGenerationTier, isSlotOccupied, pickTickTier, pickLevelTier, baseProximityFilter } from './spawner';
@@ -91,7 +93,11 @@ function buildHeroes(ctx: GameContext, baseTiles: TileId[]): Hero[] {
       returningHome: false,
       restTicksRemaining: 0,
       exhaustedTicksRemaining: 0,
-      skills: [], // stub — next phase
+      skills: [],
+      pendingRefill: false,
+      lossStatusShield: false,
+      winnerMode: null,
+      cloneActive: false,
     });
   }
   return heroes;
@@ -102,7 +108,11 @@ export const initGame = (
   options: { name: string; seed: number },
 ): { game: Game; events: DomainEvent[] } => {
   const { config } = ctx;
-  const map = generateMap(config.map);
+  // Pick base slot from seed directly (not from the RNG cursor) so the RNG
+  // sequence for the rest of the game is unaffected by base position.
+  const totalBlocks = config.map.blocksPerSide * config.map.blocksPerSide;
+  const baseBlockId = (options.seed >>> 0) % totalBlocks;
+  const map = generateMap(config.map, baseBlockId);
   const baseTiles = slotTileIds(config.map, findBaseSlot(map));
   const heroes = buildHeroes(ctx, baseTiles);
 
@@ -126,6 +136,10 @@ export const initGame = (
     nextEventSpawnTick: config.events.initialSpawnInterval,
     spawnInterval: config.events.initialSpawnInterval,
     maxActiveEvents: config.events.initialMaxActiveEvents,
+    availableTeamSkillPool: ['goodAsNew', 'horsePower', 'radarSight', 'nearMiss', 'timeWarp', 'clone'],
+    radarSightActive: false,
+    pendingHeroSkillChoices: [],
+    pendingTeamSkillChoices: [],
     rngState: options.seed | 0,
   };
 
@@ -161,9 +175,10 @@ export const applyAction: ApplyActionFn = (
 ): EngineResult => {
   switch (action.type) {
     case 'ADVANCE_TICK': {
-      // Blocking guard (tick step 1): once game over, ADVANCE_TICK is a no-op.
-      // (A "blocking phase" for skill-choice is dormant — skills deferred.)
+      // Blocking guard (tick step 1): game over or pending hero skill choice → no-op.
       if (state.gameOver) return passthrough(state);
+      if (state.pendingHeroSkillChoices.length > 0) return passthrough(state);
+      if (state.pendingTeamSkillChoices.length > 0) return passthrough(state);
 
       // Determinism backbone: the tick owns the RNG cursor for its whole run.
       // Create from state.rngState; resolveCompletedEvents (5a) and
@@ -241,6 +256,12 @@ export const applyAction: ApplyActionFn = (
 
     case 'CANCEL_SEND_HOME':
       return passthrough(cancelSendHome(state, action.heroId));
+
+    case 'CHOOSE_HERO_SKILL':
+      return { state: chooseHeroSkill(ctx, state, action.heroId, action.kind, action.propKey, state.tick), events: [] };
+
+    case 'CHOOSE_TEAM_SKILL':
+      return { state: chooseTeamSkill(ctx, state, action.heroId, action.kind, state.tick), events: [] };
 
     // ACKNOWLEDGE_RESULT stays inert — slot-lifecycle is auto-dismiss-driven (step 6).
     case 'ACKNOWLEDGE_RESULT':

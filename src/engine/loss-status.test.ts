@@ -40,7 +40,7 @@ describe('restTurns', () => {
     const bonus = (key: string) =>
       CONFIG.lossStatuses.find((s) => s.key === key)!.restBonusTurns;
     expect(restTurns(CONFIG, 'none', dummyHero)).toBe(base + bonus('none'));
-    expect(restTurns(CONFIG, 'tired', dummyHero)).toBe(base + bonus('tired'));
+    expect(restTurns(CONFIG, 'depressed', dummyHero)).toBe(base + bonus('depressed'));
     expect(restTurns(CONFIG, 'injured', dummyHero)).toBe(
       base + bonus('injured'),
     );

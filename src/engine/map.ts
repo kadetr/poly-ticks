@@ -64,23 +64,30 @@ function membership(cfg: MapConfig, coord: number): BlockMembership {
   return { blockIndex, inBlock };
 }
 
-export function generateMap(cfg: MapConfig): MapState {
+/**
+ * Generate the map from config. `baseBlockId` selects which block becomes the
+ * base; defaults to the centre block when omitted (preserves existing tests).
+ * Pass `(seed >>> 0) % (blocksPerSide * blocksPerSide)` from initGame for a
+ * per-run random base position.
+ */
+export function generateMap(cfg: MapConfig, baseBlockId?: number): MapState {
   const size = mapSize(cfg);
-  const centre = Math.floor(cfg.blocksPerSide / 2); // base block index
+  const centre = Math.floor(cfg.blocksPerSide / 2);
+  const baseId = baseBlockId ?? centre * cfg.blocksPerSide + centre;
 
-  // Slots: one per block, row-major. Base at the centre block.
+  // Slots: one per block, row-major. Base at the designated block.
   const slots: MapSlot[] = [];
   let eventLabel = 0;
   for (let br = 0; br < cfg.blocksPerSide; br++) {
     for (let bc = 0; bc < cfg.blocksPerSide; bc++) {
       const id = br * cfg.blocksPerSide + bc;
-      const isBase = br === centre && bc === centre;
+      const isBase = id === baseId;
       slots.push({
         id,
         kind: isBase ? 'base' : 'event',
         blockRow: br,
         blockCol: bc,
-        label: isBase ? 'Center' : `E${++eventLabel}`,
+        label: isBase ? 'Base' : `E${++eventLabel}`,
       });
     }
   }
@@ -96,21 +103,13 @@ export function generateMap(cfg: MapConfig): MapState {
       let slotId: number | null = null;
       if (inSlot) {
         slotId = mr.blockIndex * cfg.blocksPerSide + mc.blockIndex;
-        kind = mr.blockIndex === centre && mc.blockIndex === centre ? 'base' : 'slot';
+        kind = slotId === baseId ? 'base' : 'slot';
       }
       tiles.push({ id: row * size + col, row, col, kind, slotId });
     }
   }
 
   return { size, tiles, slots };
-}
-
-// Origin tile id of the base block — where heroes start.
-export function baseTileId(cfg: MapConfig): TileId {
-  const centre = Math.floor(cfg.blocksPerSide / 2);
-  const size = mapSize(cfg);
-  const { row, col } = blockOrigin(cfg, centre, centre);
-  return row * size + col;
 }
 
 // The base slot (kind === 'base') — used by SEND_HOME and init placement.

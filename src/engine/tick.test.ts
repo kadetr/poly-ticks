@@ -18,6 +18,8 @@ import type { GameEvent, GameState, Hero } from '../types';
 const baseState = BOOT.game.state;
 const HERO_A = baseState.heroes.ids[0];
 const HERO_B = baseState.heroes.ids[1];
+const BASE_TILE_ID = baseState.map.tiles.find((t) => t.kind === 'base')!.id;
+const SLOT_TILE_ID = baseState.map.tiles.find((t) => t.kind === 'slot')!.id;
 
 function makeEvent(overrides: Partial<GameEvent>): GameEvent {
   return {
@@ -163,6 +165,7 @@ describe('chargeArrivalStamina', () => {
     const next = chargeArrivalStamina(state, prevHeroes);
     expect(next).toBe(state); // no arrivals — same reference, untouched
   });
+
 });
 
 describe('advanceEventWork', () => {
@@ -376,17 +379,15 @@ describe('redistributeColocatedHeroes', () => {
 });
 
 describe('restAtSlot', () => {
-  // Slot 0 tiles: [17, 18, 33, 34]. Base tiles: [119, 120, 135, 136].
-
   it('idle hero on event slot tile recovers increaseStamina per tick', () => {
     const { increaseStamina } = CONFIG.progression;
     const stamina = 5;
     const state = withHero(baseState, HERO_A, {
       status: 'idle',
-      tileId: 34, // slot 0 tile (not base)
+      tileId: SLOT_TILE_ID,
       stamina,
     });
-    expect(baseState.map.tiles[34].slotId).not.toBeNull();
+    expect(baseState.map.tiles[SLOT_TILE_ID].slotId).not.toBeNull();
 
     const next = restAtSlot(CONFIG, state);
     expect(next.heroes.entities[HERO_A].stamina).toBe(stamina + increaseStamina);
@@ -397,7 +398,7 @@ describe('restAtSlot', () => {
     const maxStamina = 10;
     const state = withHero(baseState, HERO_A, {
       status: 'idle',
-      tileId: 34,
+      tileId: SLOT_TILE_ID,
       stamina: maxStamina - increaseStamina + 1, // one below the cap after recovery
       maxStamina,
     });
@@ -408,7 +409,7 @@ describe('restAtSlot', () => {
   it('no recovery when already at maxStamina — returns same reference', () => {
     const state = withHero(baseState, HERO_A, {
       status: 'idle',
-      tileId: 34,
+      tileId: SLOT_TILE_ID,
       stamina: 20,
       maxStamina: 20,
     });
@@ -419,7 +420,7 @@ describe('restAtSlot', () => {
     const stamina = 5;
     const state = withHero(baseState, HERO_A, {
       status: 'idle',
-      tileId: 119, // base tile
+      tileId: BASE_TILE_ID,
       stamina,
     });
     const next = restAtSlot(CONFIG, state);

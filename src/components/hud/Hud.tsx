@@ -41,23 +41,32 @@ export interface HudProps {
   onEndTurn: () => void;
 }
 
-export function Hud({ tick, gameOver, score, missedEventCount, maxMissedEvents, wonEventCount, lostEventCount, onEndTurn }: HudProps) {
+export function Hud({
+  tick,
+  gameOver,
+  score,
+  missedEventCount,
+  maxMissedEvents,
+  wonEventCount,
+  lostEventCount,
+  onEndTurn,
+}: HudProps) {
   return (
-    <header className="hud">
-      <span className="hud__title">Igimaga</span>
-      <span className="hud__stat" data-testid="hud-tick">
-        {tickToDate(tick)}
+    <header className='hud'>
+      <span className='hud__title'>igimaga</span>
+      <span className='hud__stat' data-testid='hud-tick'>
+        date {tickToDate(tick)}
       </span>
-      <span className="hud__stat" data-testid="hud-missed">
+      <span className='hud__stat' data-testid='hud-missed'>
         missed {missedEventCount}/{maxMissedEvents}
       </span>
-      <span className="hud__stat" data-testid="hud-wl">
-        {wonEventCount}/{lostEventCount}
+      <span className='hud__stat' data-testid='hud-wl'>
+        won {wonEventCount} / loss {lostEventCount}
       </span>
-      <span className="hud__stat" data-testid="hud-score">
+      <span className='hud__stat' data-testid='hud-score'>
         score {score}
       </span>
-      <button className="hud__end-turn" onClick={onEndTurn} disabled={gameOver}>
+      <button className='hud__end-turn' onClick={onEndTurn} disabled={gameOver}>
         {gameOver ? 'Game Over' : 'End Turn'}
       </button>
     </header>

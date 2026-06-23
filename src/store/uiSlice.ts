@@ -3,13 +3,14 @@
 // =============================================================================
 
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { EventId, HeroId, SlotId, TileId, UiState } from '../types';
+import type { AcquiredSkill, EventId, HeroId, SlotId, TileId, UiState } from '../types';
 
 const initialState: UiState = {
   selectedSlotId: null,
   selectedHeroId: null,
   hoveredTileId: null,
   modal: null,
+  pendingSkillNotifications: [],
 };
 
 const uiSlice = createSlice({
@@ -34,6 +35,15 @@ const uiSlice = createSlice({
     closeModal: (state) => {
       state.modal = null;
     },
+    pushSkillNotification: (
+      state,
+      action: PayloadAction<{ heroId: HeroId; skill: AcquiredSkill }>,
+    ) => {
+      state.pendingSkillNotifications.push(action.payload);
+    },
+    dismissSkillNotification: (state) => {
+      state.pendingSkillNotifications.shift();
+    },
   },
 });
 
@@ -44,5 +54,7 @@ export const {
   openResultModal,
   openGameOverModal,
   closeModal,
+  pushSkillNotification,
+  dismissSkillNotification,
 } = uiSlice.actions;
 export default uiSlice.reducer;

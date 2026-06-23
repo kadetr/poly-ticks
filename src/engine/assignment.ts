@@ -38,6 +38,17 @@ export function assignHero(state: GameState, heroId: HeroId, eventId: EventId): 
 
   const path = findPath(state.map, hero.tileId, targetSlot);
 
+  // Clone: a hero with cloneActive fills BOTH slots of a 2-hero event when
+  // assigned solo (counts as two heroes). Their ID appears twice so the
+  // coverage calculation (combineProps) and UI slot rows behave naturally.
+  const isCloneFill =
+    hero.cloneActive &&
+    event.heroSlotsRequired === 2 &&
+    event.assignedHeroIds.length === 0;
+  const newAssignedHeroIds = isCloneFill
+    ? [heroId, heroId]
+    : [...event.assignedHeroIds, heroId];
+
   return {
     ...state,
     heroes: {
@@ -59,7 +70,7 @@ export function assignHero(state: GameState, heroId: HeroId, eventId: EventId): 
         [eventId]: {
           ...event,
           status: 'in_progress',
-          assignedHeroIds: [...event.assignedHeroIds, heroId],
+          assignedHeroIds: newAssignedHeroIds,
         },
       },
     },

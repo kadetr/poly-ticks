@@ -14,6 +14,7 @@
 import { createListenerMiddleware } from '@reduxjs/toolkit';
 import type { RootState, AppDispatch } from './index';
 import { gameActionApplied } from './actions';
+import { pushSkillNotification } from './uiSlice';
 
 export const listenerMiddleware = createListenerMiddleware();
 
@@ -24,9 +25,12 @@ const startAppListening = listenerMiddleware.startListening.withTypes<
 
 startAppListening({
   actionCreator: gameActionApplied,
-  effect: async (action, _api) => {
+  effect: async (action, api) => {
     for (const ev of action.payload.events) {
       switch (ev.type) {
+        case 'hero_skill_unlocked':
+          api.dispatch(pushSkillNotification({ heroId: ev.heroId, skill: ev.skill }));
+          break;
         case 'event_resolved':
           // step 6: if (!ev.auto) api.dispatch(openResultModal(ev.eventId));
           break;
@@ -34,7 +38,6 @@ startAppListening({
           // step 7: persist cross-run stats to localStorage
           break;
         default:
-          // step 3+: animation triggers keyed on ev.type
           break;
       }
     }

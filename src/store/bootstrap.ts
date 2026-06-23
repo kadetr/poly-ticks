@@ -14,4 +14,4 @@ import type { GameContext } from '../types';
 
 export const ctx: GameContext = { config: CONFIG, pools: POOLS };
 
-export const BOOT = initGame(ctx, { name: 'Igimaga', seed: 0xc0ffee });
+export const BOOT = initGame(ctx, { name: 'Igimaga', seed: Date.now() });

@@ -37,6 +37,7 @@ export interface EventPanelProps {
   lossStatusEntries: { heroName: string; label: string }[];
   propDefs: RadarAxisDef[];
   combinedEffectiveProps: HeroProps | null;
+  radarSightActive?: boolean;
   onSelectEvent: (slotId: SlotId) => void;
   onAssign: (heroId: HeroId) => void;
   onUnassign: (heroId: HeroId) => void;
@@ -60,6 +61,7 @@ export function EventPanel({
   lossStatusEntries,
   propDefs,
   combinedEffectiveProps,
+  radarSightActive = false,
   onSelectEvent,
   onAssign,
   onUnassign,
@@ -74,13 +76,11 @@ export function EventPanel({
     );
   }
 
-  const effectiveSelectedSlotId = selectedSlotId ?? visibleEvents[0]?.slotId;
-
   return (
     <section className='event-panel' data-testid='event-panel'>
       {visibleEvents.map(
         ({ slotId, event, occupancy, difficultyLabel, colorVariant }) => {
-          const expanded = slotId === effectiveSelectedSlotId;
+          const expanded = slotId === selectedSlotId;
           return (
             <article
               key={slotId}
@@ -113,6 +113,7 @@ export function EventPanel({
                     lossStatusEntries={lossStatusEntries}
                     propDefs={propDefs}
                     combinedEffectiveProps={combinedEffectiveProps}
+                    radarSightActive={radarSightActive}
                     onAssign={onAssign}
                     onUnassign={onUnassign}
                     onSendHome={onSendHome}

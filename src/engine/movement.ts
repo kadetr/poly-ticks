@@ -41,8 +41,10 @@ function advanceTravel(config: GameConfig, hero: Hero): Hero {
 
   const maxByStamina = Math.floor(hero.stamina / cost);
   if (maxByStamina === 0) {
-    // stamina already exhausted with road left — should be rare (exhaustion
-    // normally fires the moment stamina hits 0), but guard it.
+    // Stamina already at 0 with road left — fire pendingRefill if armed, else exhaust.
+    if (hero.pendingRefill) {
+      return advanceTravel(config, { ...hero, stamina: hero.maxStamina, pendingRefill: false });
+    }
     return {
       ...hero,
       status: 'exhausted',
@@ -64,6 +66,10 @@ function advanceTravel(config: GameConfig, hero: Hero): Hero {
     });
   }
   if (newStamina === 0) {
+    // Stamina hit 0 mid-path — fire pendingRefill if armed, else exhaust.
+    if (hero.pendingRefill) {
+      return advanceTravel(config, { ...hero, tileId: newTileId, path: remaining, stamina: hero.maxStamina, pendingRefill: false });
+    }
     return {
       ...hero,
       tileId: newTileId,

@@ -135,7 +135,7 @@ describe('ADVANCE_TICK domain events - loss WITH lossStatus activation (arrival 
     });
     state = {
       ...state,
-      totalEventsResolved: CONFIG.lossStatusGateTiers[1].minEventsResolved, // gate[1].chance > 0
+      totalEventsResolved: CONFIG.lossStatusGateTiers[3].minEventsResolved, // gate[3].chance=0.55 > roll2≈0.1125
       rngState: 6,
       nextEventSpawnTick: 1000,
     };

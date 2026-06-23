@@ -24,7 +24,7 @@ describe('Hud', () => {
     expect(screen.getByTestId('hud-tick')).toHaveTextContent('29-04-613');
     expect(screen.getByTestId('hud-score')).toHaveTextContent('score 0');
     expect(screen.getByTestId('hud-missed')).toHaveTextContent('missed 1/10');
-    expect(screen.getByTestId('hud-wl')).toHaveTextContent('3/2');
+    expect(screen.getByTestId('hud-wl')).toHaveTextContent('won 3 / loss 2');
   });
 
   it('End Turn calls onEndTurn when enabled', () => {
