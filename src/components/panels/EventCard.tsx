@@ -35,14 +35,6 @@ export interface EventCardProps {
   showHeader?: boolean;
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  active: 'Active',
-  in_progress: 'In Progress',
-  resolved_won: 'Won',
-  resolved_lost: 'Lost',
-  expired: 'Expired',
-};
-
 export function EventCard({
   event,
   occupancy,

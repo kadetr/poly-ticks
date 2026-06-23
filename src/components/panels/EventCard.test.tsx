@@ -18,7 +18,7 @@ const NO_COUNTDOWN: EventOccupancy['countdownKind'] = null;
 
 const propDefs = CONFIG.props.map((p) => ({ key: p.key, label: p.label, max: p.max }));
 const noop = vi.fn();
-const defaultProps = { onAssign: noop, onUnassign: noop, onSendHome: noop };
+const defaultProps = { onAssign: noop, onUnassign: noop, onSendHome: noop, onCancelSendHome: noop };
 
 describe('EventCard', () => {
   it('placeholder when nothing selected', () => {
@@ -84,6 +84,7 @@ describe('EventCard', () => {
         onAssign={onAssign}
         onUnassign={noop}
         onSendHome={noop}
+        onCancelSendHome={noop}
       />,
     );
     // assignable names appear in the assign list

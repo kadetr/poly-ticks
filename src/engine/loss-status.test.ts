@@ -55,14 +55,9 @@ describe('restTurns', () => {
 describe('variable prop count — deficit mapping is config-driven', () => {
   it('uses each prop deficitLossStatus key for arbitrary axes', () => {
     const props: PropDefinition[] = [
-      { key: 'power', label: 'Power', max: 20, deficitLossStatus: 'injured' },
-      {
-        key: 'health',
-        label: 'Health',
-        max: 20,
-        deficitLossStatus: 'depressed',
-      },
-      { key: 'agility', label: 'Agility', max: 20, deficitLossStatus: 'tired' },
+      { key: 'power', label: 'Power', max: 20, color: '#fff', deficitLossStatus: 'injured' },
+      { key: 'health', label: 'Health', max: 20, color: '#fff', deficitLossStatus: 'depressed' },
+      { key: 'agility', label: 'Agility', max: 20, color: '#fff', deficitLossStatus: 'tired' },
     ];
     const cfg: GameConfig = { ...CONFIG, props };
     const eff = { power: 20, health: 2, agility: 20 };

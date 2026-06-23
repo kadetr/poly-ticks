@@ -32,9 +32,14 @@ function makeHero(props: HeroProps, lossStatus?: HeroLossStatus): Hero {
     tileId: 0,
     path: [],
     assignedEventId: null,
+    returningHome: false,
     restTicksRemaining: 0,
     exhaustedTicksRemaining: 0,
     skills: [],
+    pendingRefill: false,
+    lossStatusShield: false,
+    winnerMode: null,
+    cloneActive: false,
   };
 }
 
@@ -133,18 +138,18 @@ describe('averageCoverage', () => {
 // ---------------------------------------------------------------------------
 describe('variable prop count — config-driven, no hardcoded keys', () => {
   const threeProps: PropDefinition[] = [
-    { key: 'power', label: 'Power', max: 20 },
-    { key: 'health', label: 'Health', max: 20 },
-    { key: 'agility', label: 'Agility', max: 20 },
+    { key: 'power', label: 'Power', max: 20, color: '#fff' },
+    { key: 'health', label: 'Health', max: 20, color: '#fff' },
+    { key: 'agility', label: 'Agility', max: 20, color: '#fff' },
   ];
   const sevenProps: PropDefinition[] = [
-    { key: 'apple', label: 'Apple', max: 10 },
-    { key: 'banana', label: 'Banana', max: 10 },
-    { key: 'kiwi', label: 'Kiwi', max: 10 },
-    { key: 'orange', label: 'Orange', max: 10 },
-    { key: 'grape', label: 'Grape', max: 10 },
-    { key: 'mango', label: 'Mango', max: 10 },
-    { key: 'pear', label: 'Pear', max: 10 },
+    { key: 'apple', label: 'Apple', max: 10, color: '#fff' },
+    { key: 'banana', label: 'Banana', max: 10, color: '#fff' },
+    { key: 'kiwi', label: 'Kiwi', max: 10, color: '#fff' },
+    { key: 'orange', label: 'Orange', max: 10, color: '#fff' },
+    { key: 'grape', label: 'Grape', max: 10, color: '#fff' },
+    { key: 'mango', label: 'Mango', max: 10, color: '#fff' },
+    { key: 'pear', label: 'Pear', max: 10, color: '#fff' },
   ];
 
   it('averageCoverage works over 3 axes', () => {

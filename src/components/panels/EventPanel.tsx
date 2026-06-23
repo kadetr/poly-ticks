@@ -45,13 +45,6 @@ export interface EventPanelProps {
   onCancelSendHome: (heroId: HeroId) => void;
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  active: 'Active',
-  in_progress: 'In Progress',
-  resolved_won: 'Won',
-  resolved_lost: 'Lost',
-};
-
 export function EventPanel({
   visibleEvents,
   selectedSlotId,
